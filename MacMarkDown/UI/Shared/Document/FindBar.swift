@@ -22,6 +22,7 @@ struct FindBar: View {
                 .frame(width: 180)
                 .focused($queryFocused)
                 .onSubmit(onNext)
+                .accessibilityLabel(Text("Find"))
 
             Text(matchLabel)
                 .font(.caption)
@@ -32,24 +33,30 @@ struct FindBar: View {
                 Image(systemName: "chevron.up")
             }
             .help("Find Previous")
+            .accessibilityLabel(Text("Find Previous"))
 
             Button { onNext() } label: {
                 Image(systemName: "chevron.down")
             }
             .help("Find Next")
+            .accessibilityLabel(Text("Find Next"))
 
             Toggle(isOn: $find.showsReplace) {
                 Image(systemName: "arrow.2.squarepath")
             }
             .toggleStyle(.button)
             .help("Replace")
+            .accessibilityLabel(Text("Replace"))
 
             if find.showsReplace {
                 TextField("Replace", text: $find.replacement)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 160)
+                    .accessibilityLabel(Text("Replace"))
                 Button("Replace") { onReplace() }
+                    .accessibilityLabel(Text("Replace Current Match"))
                 Button("All") { onReplaceAll() }
+                    .accessibilityLabel(Text("Replace All"))
             }
 
             Toggle("Match Case", isOn: $find.caseSensitive)
@@ -62,6 +69,7 @@ struct FindBar: View {
                 Image(systemName: "xmark")
             }
             .help("Close Find Bar")
+            .accessibilityLabel(Text("Close Find Bar"))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -71,9 +79,13 @@ struct FindBar: View {
 
     private var matchLabel: String {
         guard !find.query.isEmpty else { return "" }
-        if find.matches.isEmpty { return "No matches" }
+        if find.matches.isEmpty { return String(localized: "No matches") }
         if let index = find.currentIndex {
-            return "\(index + 1) of \(find.matches.count)"
+            return String(
+                format: String(localized: "%lld of %lld"),
+                Int64(index + 1),
+                Int64(find.matches.count)
+            )
         }
         return "\(find.matches.count)"
     }

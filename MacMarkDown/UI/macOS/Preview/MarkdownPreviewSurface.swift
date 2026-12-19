@@ -19,6 +19,13 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
     /// Whether math fences are typeset by MathJax (a web block) instead of
     /// staying code text. Matches the MathJax preference.
     var rendersMath = true
+    var highlightsCode = true
+    var lineNumbers = false
+    var codeBlockAccessory = 1
+    var highlightingThemeName = ""
+    var rendersMermaid = false
+    var rendersGraphviz = false
+    var createsLinkTargets = false
     /// Padding between the pane edges and the text. Matches the editor's
     /// insets so both panes' text stays off the edges and their columns line up.
     var contentInsets: NSEdgeInsets = NSEdgeInsets()
@@ -49,6 +56,13 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
             var fontName: String
             var baseURL: URL?
             var rendersMath: Bool
+            var highlightsCode: Bool
+            var lineNumbers: Bool
+            var codeBlockAccessory: Int
+            var highlightingThemeName: String
+            var rendersMermaid: Bool
+            var rendersGraphviz: Bool
+            var createsLinkTargets: Bool
         }
         var lastRenderInputs: RenderInputs?
         /// Character ranges aligned 1:1 with the parser's anchors.
@@ -103,6 +117,7 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
             enum Kind {
                 case table(TableData)
                 case math(tex: String, isDisplay: Bool)
+                case diagram(kind: DiagramPreviewHTML.Kind, code: String)
             }
 
             var path: AnchorPath
@@ -118,6 +133,13 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
         /// with the text.
         private var webViews: [AnchorPath: PreviewWebBlockView] = [:]
         private var webBlocks: [WebBlock] = []
+        /// Same blocks indexed by path, so a WebKit height report is an O(1)
+        /// lookup instead of a linear scan over every table/formula.
+        private var webBlocksByPath: [AnchorPath: WebBlock] = [:]
+        /// Built page HTML/key per block path. Building a math page embeds the
+        /// whole MathJax bundle, so layout passes (scroll ticks, height
+        /// reports) reuse the page rather than rebuilding it each time.
+        private var webBlockPages: [AnchorPath: (html: String, key: String)] = [:]
         /// Block views waiting to be assigned to a block. Kept small: each one
         /// is a live web content process.
         private var idleWebViews: [PreviewWebBlockView] = []
@@ -134,7 +156,8 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
         /// Flattens a render's web blocks so the host can manage them together.
         static func webBlocks(
             tables: [AttributedRenderer.RenderedPreview.TableBlock],
-            math: [AttributedRenderer.RenderedPreview.MathBlock]
+            math: [AttributedRenderer.RenderedPreview.MathBlock],
+            diagrams: [AttributedRenderer.RenderedPreview.DiagramBlock] = []
         ) -> [WebBlock] {
             tables.map {
                 WebBlock(
@@ -150,6 +173,13 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
                     attachment: $0.attachment,
                     kind: .math(tex: $0.tex, isDisplay: $0.isDisplay)
                 )
+            } + diagrams.map {
+                WebBlock(
+                    path: $0.path,
+                    range: $0.range,
+                    attachment: $0.attachment,
+                    kind: .diagram(kind: $0.kind, code: $0.code)
+                )
             }
         }
 
@@ -163,6 +193,11 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
             in textView: MarkdownTextView
         ) {
             webBlocks = blocks
+            webBlocksByPath = Dictionary(
+                blocks.map { ($0.path, $0) },
+                uniquingKeysWith: { _, new in new }
+            )
+            webBlockPages.removeAll(keepingCapacity: true)
             webBlockPage = page
             let live = Set(blocks.map(\.path))
             for (path, view) in webViews where !live.contains(path) {
@@ -180,6 +215,8 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
         /// pool keeps the process count bounded by what is on screen.
         private func recycle(_ view: PreviewWebBlockView) {
             view.removeFromSuperview()
+            view.blockPath = nil
+            view.onHeightChange = nil
             guard idleWebViews.count < Self.maximumIdleWebViews else { return }
             idleWebViews.append(view)
         }
@@ -201,6 +238,7 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
                 }
             }
             webViews[block.path] = view
+            view.blockPath = block.path
             textView.webBlockOverlayHost.addSubview(view)
             return view
         }
@@ -213,7 +251,7 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
             textView: MarkdownTextView
         ) {
             measuredBlockHeights[path] = height
-            guard let block = webBlocks.first(where: { $0.path == path }) else { return }
+            guard let block = webBlocksByPath[path] else { return }
             guard abs(block.attachment.bounds.height - height) > 0.5 else { return }
             block.attachment.bounds.size.height = height
             // The attachment is shared with the text storage; its new bounds only
@@ -261,13 +299,26 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
                     if let view = webViews[block.path] {
                         recycle(view)
                         webViews.removeValue(forKey: block.path)
+                        // Bound page memory to the near viewport: a math page
+                        // embeds the ~2 MB MathJax bundle. Scrolling back
+                        // rebuilds it (the recycled view skips the reload when
+                        // the key is unchanged).
+                        webBlockPages.removeValue(forKey: block.path)
                     }
                     continue
                 }
                 let view = webViews[block.path] ?? makeWebBlockView(for: block, textView: textView)
                 if let webBlockPage {
-                    // Loading is skipped when the page is already the block's.
-                    let page = webBlockPage(block.kind)
+                    // Loading is skipped when the page is already the block's;
+                    // the page itself is cached per path so a scroll-driven
+                    // layout pass does not rebuild a ~2 MB MathJax document.
+                    let page: (html: String, key: String)
+                    if let cached = webBlockPages[block.path] {
+                        page = cached
+                    } else {
+                        page = webBlockPage(block.kind)
+                        webBlockPages[block.path] = page
+                    }
                     view.load(html: page.html, key: page.key)
                 }
                 view.frame = frame
@@ -275,7 +326,7 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
         }
 
         private func path(of view: PreviewWebBlockView) -> AnchorPath? {
-            webViews.first(where: { $0.value === view })?.key
+            view.blockPath
         }
 
         func setContent(_ attributed: NSAttributedString, anchorRanges: [NSRange?]) {
@@ -353,6 +404,23 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
+    /// Follows a preview link, resolving relative paths against the document
+    /// directory and optionally creating a missing local target.
+    @MainActor
+    static func openLink(_ url: URL, baseURL: URL?, createsTarget: Bool) {
+        let resolved = PreviewLinkResolver.resolve(url.absoluteString, baseURL: baseURL) ?? url
+        guard resolved.isFileURL else {
+            NSWorkspace.shared.open(resolved)
+            return
+        }
+        let target = PreviewLinkResolver.existingTarget(for: resolved)
+        if FileManager.default.fileExists(atPath: target.path) {
+            NSWorkspace.shared.open(target)
+        } else if createsTarget, PreviewLinkResolver.createFileIfNeeded(at: target) {
+            NSWorkspace.shared.open(target)
+        }
+    }
+
     /// Applies the pane's insets to the preview's text container, so the text
     /// keeps the same margin from the pane edges as the editor's text does.
     /// `contentInsets` requests a relayout on every assignment, and this runs on
@@ -379,6 +447,9 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
         textView.isSelectable = true
         textView.onOpenFile = onOpenFile
         textView.onDragTargetingChanged = onDragTargetingChanged
+        textView.onLinkClick = { url in
+            Self.openLink(url, baseURL: baseURL, createsTarget: createsLinkTargets)
+        }
         textView.autoresizingMask = [.width]
         textView.backgroundColor = nil
         Self.applyInsets(contentInsets, to: textView)
@@ -412,6 +483,9 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
         context.coordinator.onPreviewAnchors = onPreviewAnchors
         textView.onOpenFile = onOpenFile
         textView.onDragTargetingChanged = onDragTargetingChanged
+        textView.onLinkClick = { url in
+            Self.openLink(url, baseURL: baseURL, createsTarget: createsLinkTargets)
+        }
         Self.applyInsets(contentInsets, to: textView)
 
         // The document view is created at a placeholder size; resize it to the
@@ -448,7 +522,14 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
             zoom: zoom,
             fontName: fontName,
             baseURL: baseURL,
-            rendersMath: rendersMath
+            rendersMath: rendersMath,
+            highlightsCode: highlightsCode,
+            lineNumbers: lineNumbers,
+            codeBlockAccessory: codeBlockAccessory,
+            highlightingThemeName: highlightingThemeName,
+            rendersMermaid: rendersMermaid,
+            rendersGraphviz: rendersGraphviz,
+            createsLinkTargets: createsLinkTargets
         )
         if inputs != context.coordinator.lastRenderInputs {
             context.coordinator.lastRenderInputs = inputs
@@ -460,7 +541,14 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
                 fontName: fontName,
                 tableHeights: measuredHeights,
                 mathHeights: measuredHeights,
-                rendersMath: rendersMath
+                rendersMath: rendersMath,
+                highlightsCode: highlightsCode,
+                lineNumbers: lineNumbers,
+                codeBlockAccessory: codeBlockAccessory,
+                highlightingThemeName: highlightingThemeName,
+                rendersMermaid: rendersMermaid,
+                rendersGraphviz: rendersGraphviz,
+                createsLinkTargets: createsLinkTargets
             ).render(elements)
             context.coordinator.setContent(
                 rendered.attributed,
@@ -469,7 +557,11 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
             let theme = self.theme
             let zoom = self.zoom
             context.coordinator.synchronizeWebBlocks(
-                Coordinator.webBlocks(tables: rendered.tables, math: rendered.mathBlocks),
+                Coordinator.webBlocks(
+                    tables: rendered.tables,
+                    math: rendered.mathBlocks,
+                    diagrams: rendered.diagramBlocks
+                ),
                 page: { kind in
                     switch kind {
                     case .table(let table):
@@ -488,6 +580,14 @@ struct MarkdownPreviewSurface: NSViewRepresentable {
                             zoom: zoom
                         )
                         return (html, "\(theme.name)|\(zoom)|\(isDisplay)|\(tex)")
+                    case .diagram(let kind, let code):
+                        let html = DiagramPreviewHTML.page(
+                            kind: kind,
+                            code: code,
+                            theme: theme,
+                            zoom: zoom
+                        )
+                        return (html, "\(theme.name)|\(zoom)|\(kind.rawValue)|\(code)")
                     }
                 },
                 in: textView

@@ -18,9 +18,22 @@ cd "$PROJECT_DIR"
 DERIVED_DATA="$PROJECT_DIR/.derived"
 BUILD_LOG="$DERIVED_DATA/lint-build.log"
 mkdir -p "$DERIVED_DATA"
-xcodebuild -project MacMarkDown.xcodeproj -scheme MacMarkDown \
-    -destination 'platform=macOS' -derivedDataPath "$DERIVED_DATA" build \
-    > "$BUILD_LOG" 2>&1 || true
+
+SIGN_ARGS=()
+if [ -n "${DEVELOPMENT_TEAM:-}" ]; then
+    SIGN_ARGS+=("DEVELOPMENT_TEAM=$DEVELOPMENT_TEAM")
+else
+    SIGN_ARGS+=("CODE_SIGNING_ALLOWED=NO" "CODE_SIGN_IDENTITY=" "CODE_SIGNING_REQUIRED=NO")
+fi
+
+if ! xcodebuild -project MacMarkDown.xcodeproj -scheme MacMarkDown \
+    -destination 'platform=macOS' -derivedDataPath "$DERIVED_DATA" \
+    ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} build \
+    > "$BUILD_LOG" 2>&1; then
+    echo "  BUILD FAILED:"
+    grep -E "error:" "$BUILD_LOG" | head -30 || true
+    exit 1
+fi
 
 WARNING_LINES=$(grep -E ": warning:" "$BUILD_LOG" | grep -v -i "appintents" || true)
 CONCURRENCY_WARNINGS=$(echo "$WARNING_LINES" | grep -icE "concurren|actor|Sendable|isolation|data race" || true)
@@ -35,11 +48,11 @@ fi
 echo ""
 echo "[2/4] Checking TODO/FIXME markers..."
 cd "$PROJECT_DIR/MacMarkDown"
-TODO_COUNT=$(grep -rn "TODO\|FIXME\|HACK\|XXX" --include="*.swift" . 2>/dev/null | wc -l | tr -d ' ') || TODO_COUNT=0
+TODO_COUNT=$(grep -rn "TODO\|FIXME\|HACK\|XXX" --include="*.swift" --exclude-dir="Tests" . 2>/dev/null | wc -l | tr -d ' ') || TODO_COUNT=0
 TODO_COUNT="${TODO_COUNT:-0}"
 if [ "$TODO_COUNT" -gt 0 ]; then
     echo "  Found $TODO_COUNT TODO/FIXME markers:"
-    grep -rn "TODO\|FIXME\|HACK\|XXX" --include="*.swift" . 2>/dev/null | head -20
+    grep -rn "TODO\|FIXME\|HACK\|XXX" --include="*.swift" --exclude-dir="Tests" . 2>/dev/null | head -20
 else
     echo "  No TODO/FIXME markers found"
 fi
@@ -112,7 +125,9 @@ echo ""
 echo "============================================"
 if [ "$CONCURRENCY_WARNINGS" -eq 0 ] && [ "$MISSING" -eq 0 ] && [ "$TK1_VIOLATION" -eq 0 ]; then
     echo "  LINT CHECK PASSED"
+    echo "============================================"
 else
-    echo "  LINT CHECK COMPLETED WITH WARNINGS"
+    echo "  LINT CHECK FAILED"
+    echo "============================================"
+    exit 1
 fi
-echo "============================================"

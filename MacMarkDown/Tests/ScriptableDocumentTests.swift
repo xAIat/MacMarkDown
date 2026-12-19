@@ -48,4 +48,40 @@ final class ScriptableDocumentTests: XCTestCase {
         let documents = NSApplication.shared.documents
         XCTAssertTrue(documents.contains { $0.text == document.text })
     }
+
+    func testHTMLCacheInvalidatesWhenTextChanges() throws {
+        let document = makeDocument(text: "# First")
+        let scriptable = ScriptableDocument(document: document)
+        let first = try XCTUnwrap(scriptable.value(forKey: "html") as? String)
+        XCTAssertTrue(first.contains("First"))
+
+        // Repeated reads with unchanged inputs reuse the cached string.
+        XCTAssertEqual(scriptable.html, first)
+
+        document.updateText("# Second")
+        let second = scriptable.html
+        XCTAssertTrue(second.contains("Second"))
+        XCTAssertFalse(second.contains("First"))
+
+        // The cache lives on the document, so a fresh scripting wrapper sees
+        // the same updated render.
+        XCTAssertEqual(ScriptableDocument(document: document).html, second)
+    }
+
+    func testHTMLCacheInvalidatesWhenPreferencesChange() throws {
+        let document = makeDocument(text: "| A | B |\n|---|---|\n| 1 | 2 |")
+        document.preferences.extensionTables = false
+        let scriptable = ScriptableDocument(document: document)
+        XCTAssertFalse(scriptable.html.contains("<table"))
+
+        document.preferences.extensionTables = true
+        XCTAssertTrue(scriptable.html.contains("<table"))
+    }
+
+    func testUndefinedKeyIsNotSwallowedByOverride() {
+        let selector = #selector(NSObject.value(forUndefinedKey:))
+        let base = class_getMethodImplementation(NSObject.self, selector)
+        let subclass = class_getMethodImplementation(ScriptableDocument.self, selector)
+        XCTAssertEqual(base, subclass)
+    }
 }

@@ -212,6 +212,8 @@ final class MarkdownTextView: NSView {
 
     /// File drops open the document instead of pasting its contents.
     var onOpenFile: ((URL) -> Void)?
+    /// Clicking a link in the read-only preview surface.
+    var onLinkClick: ((URL) -> Void)?
     /// File-drop targeting entered/exited, to drive the drop highlight.
     var onDragTargetingChanged: ((Bool) -> Void)?
 

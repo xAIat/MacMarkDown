@@ -105,4 +105,56 @@ final class FindControllerTests: XCTestCase {
         find.updateText("a")
         XCTAssertEqual(find.currentIndex, 0)
     }
+
+    func testMatchAtUsesHalfOpenRange() {
+        let find = makeController(text: "hello world", query: "world")
+        XCTAssertEqual(find.match(at: 6), NSRange(location: 6, length: 5))
+        XCTAssertEqual(find.match(at: 10), NSRange(location: 6, length: 5))
+        XCTAssertNil(find.match(at: 11), "the caret just after a match is outside it")
+    }
+
+    func testMatchAtBinarySearchAcrossManyMatches() {
+        let find = makeController(text: "a a a a a", query: "a")
+        XCTAssertEqual(find.match(at: 0), NSRange(location: 0, length: 1))
+        XCTAssertEqual(find.match(at: 2), NSRange(location: 2, length: 1))
+        XCTAssertEqual(find.match(at: 4), NSRange(location: 4, length: 1))
+        XCTAssertEqual(find.match(at: 8), NSRange(location: 8, length: 1))
+        XCTAssertNil(find.match(at: 1))
+    }
+
+
+    func testNoteTextChangedDefersMatchScanUntilUpdateText() {
+        let find = makeController(text: "one two one", query: "one")
+        let initialScans = find.recomputeCount
+
+        find.noteTextChanged("one three one one")
+        XCTAssertEqual(find.recomputeCount, initialScans,
+                       "recording text while the bar is closed must not scan")
+
+        find.updateText("one three one one")
+        XCTAssertEqual(find.recomputeCount, initialScans + 1)
+        XCTAssertEqual(find.matches.count, 3)
+    }
+
+    func testNavigationAfterLazyTextChangeRecomputesOnce() {
+        let find = makeController(text: "a a", query: "a")
+        let initialScans = find.recomputeCount
+
+        find.noteTextChanged("a a a")
+        let match = find.nextMatch()
+        XCTAssertEqual(match, NSRange(location: 0, length: 1))
+        XCTAssertEqual(find.recomputeCount, initialScans + 1)
+        XCTAssertEqual(find.matches.count, 3)
+
+        // Further navigation reuses the fresh scan.
+        _ = find.nextMatch()
+        XCTAssertEqual(find.recomputeCount, initialScans + 1)
+    }
+
+    func testQueryChangeAfterLazyTextChangeRecomputes() {
+        let find = makeController(text: "one two", query: "one")
+        find.noteTextChanged("two two")
+        find.query = "two"
+        XCTAssertEqual(find.matches.count, 2)
+    }
 }

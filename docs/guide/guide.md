@@ -50,7 +50,7 @@ open MacMarkDown.xcodeproj
 ### 2.3 Resolve Dependencies
 
 Xcode will automatically resolve Swift Package Manager dependencies
-(`swift-markdown` and `Yams`) on first open. If not, run:
+(`swift-markdown`, `Yams` and `Sparkle`) on first open. If not, run:
 
 ```bash
 xcodebuild -project MacMarkDown.xcodeproj -scheme MacMarkDown -resolvePackageDependencies
@@ -118,7 +118,8 @@ MacMarkDown/
 │   │   └── …
 │   ├── Markdown/                    # swift-markdown parsing & element model
 │   │   ├── MarkdownParser.swift
-│   │   └── MarkdownElement.swift
+│   │   ├── MarkdownElement.swift
+│   │   └── DocumentOutline.swift # Heading outline model and line mapping
 │   ├── Theme/                       # Preview themes & editor themes
 │   │   ├── Theme.swift
 │   │   ├── EditorTheme.swift
@@ -127,14 +128,15 @@ MacMarkDown/
 │   │   └── Preferences.swift
 │   ├── Services/                    # Business logic, grouped by domain
 │   │   ├── Editor/                  # Formatting, operations, find, highlighting
-│   │   ├── Export/ExportService.swift
+│   │   ├── Export/                  # ExportService, PDFPageOptions, BatchExportService
 │   │   ├── Preview/                 # AttributedRenderer, Renderer, RenderService, …
 │   │   ├── ScrollSync/              # ScrollSyncService, ScrollSyncCoordinator
-│   │   └── PlugIn/PlugInManager.swift
+│   │   ├── PlugIn/PlugInManager.swift
+│   │   └── Updates/UpdateConfiguration.swift
 │   ├── Extensions/StringExtensions.swift
 │   ├── Tools/                       # Constants, FontResolver, ResourceLoader, TerminalUtility
 │   ├── UI/
-│   │   ├── Shared/                  # Document, preview and settings views
+│   │   ├── Shared/                  # Document (outline sidebar, panes), preview and settings views
 │   │   └── macOS/                   # MarkdownTextView (TextKit 2), preview surface, Touch Bar
 │   ├── Resources/                   # MacMarkDownKit bundle resources
 │   │   ├── Styles/                  # Preview stylesheets (.css)
@@ -156,7 +158,7 @@ MacMarkDown/
 │   ├── guide/
 │   ├── postmortems/
 │   └── reference/
-├── scripts/                         # build.sh, lint.sh, test.sh
+├── scripts/                         # build.sh, lint.sh, test.sh, benchmark.sh
 └── README.md / README.zh.md
 ```
 
@@ -184,6 +186,7 @@ stylesheets) and `ExportService`.
 |----------------|---------|--------------------------------|
 | `swift-markdown` | 0.6+  | Apple's Markdown parser (AST)  |
 | `Yams`         | 5.0+    | YAML parsing for front matter  |
+| `Sparkle`      | 2.9+    | Automatic updates (binary XCFramework) |
 
 `swift-cmark`, the C parser underneath `swift-markdown`, arrives transitively
 and is not declared directly. These packages are declared in `project.yml`
@@ -355,7 +358,7 @@ View the coverage report in Xcode via **Report Navigator → Coverage**.
   blocks use WKWebView, so enable **Develop → MacMarkDown** in Safari to
   inspect those web blocks.
 - **Concurrency issues**: Use the Thread Sanitizer (**Scheme → Diagnostics → Thread Sanitizer**) to catch data races.
-- **Performance**: Use Instruments with the **Time Profiler** template to identify hot paths.
+- **Performance**: Run `./scripts/benchmark.sh` for repeatable `PerformanceTests` timings (parser, incremental parser, highlighter, scroll sync, find, outline lookup, attributed rendering), then use Instruments with the **Time Profiler** template for deeper profiles.
 
 ## 10. Common Tasks
 
@@ -408,6 +411,7 @@ locally and in CI:
   structure and TextKit 2 compliance.
 - `./scripts/test.sh [--coverage]` — unit tests, optionally with a coverage
   result bundle.
+- `./scripts/benchmark.sh` — `PerformanceTests` only, printing measured clock times.
 
 A typical pipeline runs build, lint and test on every push and on every pull
 request to `main`, and publishes the coverage report from `test.sh
@@ -416,4 +420,4 @@ scripts; no workflow files are checked into the repository.
 
 ---
 
-*Last updated: 2026-09-15*
+*Last updated: 2026-12-18*

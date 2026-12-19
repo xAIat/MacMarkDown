@@ -23,6 +23,8 @@ public struct SettingsView: View {
                 .tabItem { Label("HTML", systemImage: "globe") }
             TerminalSettingsView()
                 .tabItem { Label("Terminal", systemImage: "terminal") }
+            PlugInsSettingsView()
+                .tabItem { Label("Plug-ins", systemImage: "puzzlepiece.extension") }
         }
         .frame(width: 520, height: 420)
     }
@@ -42,11 +44,13 @@ struct TerminalSettingsView: View {
                     Circle()
                         .fill(isInstalled ? Color.green : Color.secondary)
                         .frame(width: 10, height: 10)
-                    Text(isInstalled ? "Installed at \(Constants.cliInstallPath)" : "Not installed")
+                    Text(isInstalled
+                        ? String(format: String(localized: "Installed at %@"), Constants.cliInstallPath)
+                        : String(localized: "Not installed"))
                         .font(.callout)
                 }
                 HStack {
-                    Button(isInstalled ? "Reinstall" : "Install") {
+                    Button(isInstalled ? String(localized: "Reinstall") : String(localized: "Install")) {
                         install()
                     }
                     Button("Uninstall") {
@@ -56,11 +60,7 @@ struct TerminalSettingsView: View {
                 }
             }
             Section {
-                Text("""
-                The `macmarkdown` utility opens files in MacMarkDown from the \
-                terminal. Piping content (for example `cat notes.md | macmarkdown`) \
-                opens it as a new document.
-                """)
+                Text("The `macmarkdown` utility opens files in MacMarkDown from the terminal. Piping content (for example `cat notes.md | macmarkdown`) opens it as a new document.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 if let statusMessage {
@@ -95,32 +95,129 @@ struct TerminalSettingsView: View {
     }
 }
 
+// MARK: - Plug-ins
+
+struct PlugInsSettingsView: View {
+    @State private var plugIns = PlugInManager.shared
+    @State private var settingsEntry: PlugInEntry?
+
+    var body: some View {
+        Form {
+            Section("Installed Plug-ins") {
+                if plugIns.entries.isEmpty {
+                    Text("No Plug-ins Installed")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(plugIns.entries) { entry in
+                        HStack(alignment: .firstTextBaseline) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.descriptor.name.isEmpty
+                                    ? String(localized: "Untitled Plug-in")
+                                    : entry.descriptor.name)
+                                Text(metadataLine(for: entry.descriptor))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if entry.descriptor.supportsSettings {
+                                Button("Settings…") {
+                                    settingsEntry = entry
+                                }
+                                .accessibilityLabel(Text(
+                                    String(
+                                        format: String(localized: "Settings for %@"),
+                                        entry.descriptor.name
+                                    )
+                                ))
+                            }
+                        }
+                    }
+                }
+                Button("Reload Plug-ins") {
+                    plugIns.reload()
+                }
+                Text("Plug-ins are loaded from ~/Library/Application Support/MacMarkDown/PlugIns. Only code-signed bundles targeting a supported API version are loaded.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Rejected Plug-ins") {
+                if plugIns.rejectedPlugIns.isEmpty {
+                    Text("No Rejected Plug-ins")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(plugIns.rejectedPlugIns) { rejection in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(rejection.fileName)
+                            Text(rejection.reason.localizedDescription)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .sheet(item: $settingsEntry) { entry in
+            PlugInSettingsSheet(entry: entry, plugIns: plugIns) {
+                settingsEntry = nil
+            }
+        }
+        .onAppear { plugIns.reload() }
+    }
+
+    private func metadataLine(for descriptor: PlugInDescriptor) -> String {
+        var parts = [String(format: String(localized: "Version %@"), descriptor.version)]
+        if !descriptor.identifier.isEmpty {
+            parts.append(descriptor.identifier)
+        }
+        parts.append(String(format: String(localized: "API %lld"), Int64(descriptor.apiVersion)))
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct PlugInSettingsSheet: View {
+    let entry: PlugInEntry
+    let plugIns: PlugInManager
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(entry.descriptor.name.isEmpty
+                    ? String(localized: "Untitled Plug-in")
+                    : entry.descriptor.name)
+                    .font(.headline)
+                Spacer()
+                Button("Done") { onDone() }
+            }
+            .padding(12)
+            Divider()
+            if let view = plugIns.settingsView(for: entry) {
+                view
+                    .frame(minWidth: 360, minHeight: 240)
+            } else {
+                Text("This plug-in has no settings.")
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 360, minHeight: 120)
+            }
+        }
+    }
+}
+
 // MARK: - General
 
 struct GeneralSettingsView: View {
     @Environment(Preferences.self) private var preferences
 
-    @State private var suppress = UserDefaults.standard.bool(forKey: "suppressesUntitledDocumentOnLaunch")
-    @State private var createLinkTarget = UserDefaults.standard.bool(forKey: "createFileForLinkTarget")
-    @State private var prereleases = UserDefaults.standard.bool(forKey: "updateIncludesPreReleases")
-
     var body: some View {
+        @Bindable var preferences = preferences
         Form {
             Section("Launch") {
-                Toggle("Suppress Untitled Document on Launch", isOn: $suppress)
-                    .onChange(of: suppress) { _, newValue in
-                        preferences.suppressUntitledDocumentOnLaunch = newValue
-                    }
-                Toggle("Create File for Link Targets", isOn: $createLinkTarget)
-                    .onChange(of: createLinkTarget) { _, newValue in
-                        preferences.createFileForLinkTarget = newValue
-                    }
+                Toggle("Suppress Untitled Document on Launch", isOn: $preferences.suppressUntitledDocumentOnLaunch)
+                Toggle("Create File for Link Targets", isOn: $preferences.createFileForLinkTarget)
             }
             Section("Updates") {
-                Toggle("Include Pre-Releases", isOn: $prereleases)
-                    .onChange(of: prereleases) { _, newValue in
-                        preferences.updateIncludesPreReleases = newValue
-                    }
+                Toggle("Include Pre-Releases", isOn: $preferences.updateIncludesPreReleases)
             }
         }
         .formStyle(.grouped)
@@ -132,16 +229,11 @@ struct GeneralSettingsView: View {
 struct MarkdownSettingsView: View {
     @Environment(Preferences.self) private var preferences
 
-    @State private var manualRender = UserDefaults.standard.object(forKey: "markdownManualRender") as? Bool ?? false
-
     var body: some View {
         @Bindable var preferences = preferences
         Form {
             Section("Rendering") {
-                Toggle("Manual Render", isOn: $manualRender)
-                    .onChange(of: manualRender) { _, newValue in
-                        preferences.markdownManualRender = newValue
-                    }
+                Toggle("Manual Render", isOn: $preferences.markdownManualRender)
             }
             Section("Extensions") {
                 Toggle("Intra-word Emphasis", isOn: $preferences.extensionIntraEmphasis)
@@ -155,6 +247,8 @@ struct MarkdownSettingsView: View {
                 Toggle("Footnotes", isOn: $preferences.extensionFootnotes)
                 Toggle("Blockquote", isOn: $preferences.extensionQuote)
                 Toggle("SmartyPants", isOn: $preferences.extensionSmartyPants)
+                Toggle("Task List", isOn: $preferences.extensionTaskList)
+                Toggle("Front Matter", isOn: $preferences.extensionFrontMatter)
             }
         }
         .formStyle(.grouped)
@@ -185,13 +279,13 @@ struct EditorSettingsView: View {
                             )
                         )
                     }
-                    ResetButton(label: "Reset Font to System (SF Mono)") {
+                    ResetButton(label: String(localized: "Reset Font to System (SF Mono)")) {
                         preferences.editorBaseFontName = FontResolver.systemFontName
                     }
                     .disabled(preferences.editorBaseFontName.isEmpty)
                 }
                 SettingsSliderRow(
-                    title: "Size",
+                    title: String(localized: "Size"),
                     value: $preferences.editorBaseFontSize,
                     range: 9...32,
                     defaultValue: Preferences.defaultEditorBaseFontSize
@@ -212,7 +306,7 @@ struct EditorSettingsView: View {
             Section("Layout") {
                 Toggle("Width Limited", isOn: $preferences.editorWidthLimited)
                 SettingsSliderRow(
-                    title: "Max Width",
+                    title: String(localized: "Max Width"),
                     value: $preferences.editorMaximumWidth,
                     range: 400...1400,
                     defaultValue: Preferences.defaultEditorMaximumWidth
@@ -220,20 +314,20 @@ struct EditorSettingsView: View {
                 .disabled(!preferences.editorWidthLimited)
                 Toggle("Editor on Right", isOn: $preferences.editorOnRight)
                 SettingsSliderRow(
-                    title: "Line Spacing",
+                    title: String(localized: "Line Spacing"),
                     value: $preferences.editorLineSpacing,
                     range: 1.0...2.5,
                     defaultValue: Preferences.defaultEditorLineSpacing,
                     format: "%.1f"
                 )
                 SettingsSliderRow(
-                    title: "Horizontal Inset",
+                    title: String(localized: "Horizontal Inset"),
                     value: $preferences.editorHorizontalInset,
                     range: 0...80,
                     defaultValue: Preferences.defaultEditorHorizontalInset
                 )
                 SettingsSliderRow(
-                    title: "Vertical Inset",
+                    title: String(localized: "Vertical Inset"),
                     value: $preferences.editorVerticalInset,
                     range: 0...80,
                     defaultValue: Preferences.defaultEditorVerticalInset
@@ -297,8 +391,6 @@ struct HtmlSettingsView: View {
                     }
                 }
                 Toggle("Selectable Preview (Text Surface)", isOn: $preferences.previewUsesTextSurface)
-                Toggle("Detect Front Matter", isOn: $preferences.htmlDetectFrontMatter)
-                Toggle("Task List", isOn: $preferences.htmlTaskList)
                 Toggle("Hard Wrap", isOn: $preferences.htmlHardWrap)
                 Toggle("Render TOC", isOn: $preferences.htmlRendersTOC)
                 Toggle("Syntax Highlighting", isOn: $preferences.htmlSyntaxHighlighting)
@@ -341,6 +433,17 @@ struct HtmlSettingsView: View {
                     }
                 }
                 Toggle("Zoom Relative to Base Font Size", isOn: $preferences.previewZoomRelativeToBaseFontSize)
+            }
+            Section("PDF Export") {
+                TextField("PDF Header", text: $preferences.pdfHeaderTemplate)
+                    .accessibilityLabel(Text("PDF Header"))
+                    .accessibilityHint(Text("Use {title}, {page}, {pages} and {date} in header and footer templates. Leave a field empty to hide it."))
+                TextField("PDF Footer", text: $preferences.pdfFooterTemplate)
+                    .accessibilityLabel(Text("PDF Footer"))
+                    .accessibilityHint(Text("Use {title}, {page}, {pages} and {date} in header and footer templates. Leave a field empty to hide it."))
+                Text("Use {title}, {page}, {pages} and {date} in header and footer templates. Leave a field empty to hide it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             Section("Links") {
                 HStack {
@@ -413,7 +516,11 @@ struct SettingsSliderRow: View {
     /// Restores the default value. Placed between the slider and the value so
     /// the number column stays right-aligned with the rows that have no button.
     private var resetButton: some View {
-        ResetButton(label: "Reset \(title) to \(String(format: format, defaultValue))") {
+        ResetButton(label: String(
+            format: String(localized: "Reset %@ to %@"),
+            title,
+            String(format: format, defaultValue)
+        )) {
             value = defaultValue
         }
     }

@@ -95,4 +95,107 @@ final class SyntaxHighlighterTests: XCTestCase {
         let loc = (attrs.string as NSString).range(of: "**not bold**").location
         XCTAssertEqual(color(at: loc, in: attrs), theme.nsCodeColor)
     }
+
+    // MARK: - Incremental highlighting
+
+    private func assertMatchesFullHighlight(
+        _ storage: NSTextStorage,
+        font: NSFont,
+        paragraph: NSParagraphStyle,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let expected = MarkdownSyntaxHighlighter(theme: theme)
+            .attributedString(for: storage.string, font: font, paragraphStyle: paragraph)
+        XCTAssertEqual(storage.string, expected.string, file: file, line: line)
+        XCTAssertEqual(storage.length, expected.length, file: file, line: line)
+        for index in 0..<min(storage.length, expected.length) {
+            let actualColor = storage.attribute(.foregroundColor, at: index, effectiveRange: nil) as? NSColor
+            let expectedColor = expected.attribute(.foregroundColor, at: index, effectiveRange: nil) as? NSColor
+            XCTAssertEqual(actualColor, expectedColor, "foreground at \(index)", file: file, line: line)
+            let actualFont = storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont
+            let expectedFont = expected.attribute(.font, at: index, effectiveRange: nil) as? NSFont
+            XCTAssertEqual(actualFont?.fontName, expectedFont?.fontName, "font at \(index)", file: file, line: line)
+            XCTAssertEqual(actualFont?.pointSize, expectedFont?.pointSize, "size at \(index)", file: file, line: line)
+            let actualStrike = storage.attribute(.strikethroughStyle, at: index, effectiveRange: nil) as? Int
+            let expectedStrike = expected.attribute(.strikethroughStyle, at: index, effectiveRange: nil) as? Int
+            XCTAssertEqual(actualStrike, expectedStrike, "strikethrough at \(index)", file: file, line: line)
+        }
+    }
+
+    func testIncrementalEditMatchesFullHighlight() {
+        let highlighter = MarkdownSyntaxHighlighter(theme: theme)
+        let storage = NSTextStorage(string: "plain\ntext")
+        let markers = highlighter.apply(to: storage, font: font, paragraphStyle: paragraph)
+
+        storage.replaceCharacters(in: NSRange(location: 6, length: 4), with: "**bold**")
+        let updated = highlighter.applyIncremental(
+            to: storage,
+            font: font,
+            paragraphStyle: paragraph,
+            changedRange: NSRange(location: 6, length: 8),
+            changeInLength: 4,
+            previousFenceMarkers: markers
+        )
+        XCTAssertNotNil(updated)
+        assertMatchesFullHighlight(storage, font: font, paragraph: paragraph)
+        XCTAssertEqual(color(at: 8, in: storage), theme.nsStrongColor)
+    }
+
+    func testIncrementalEditInsideFencedCodeBlockStaysCodeColored() {
+        let highlighter = MarkdownSyntaxHighlighter(theme: theme)
+        let source = "```swift\nlet x = 1\n```\nplain"
+        let storage = NSTextStorage(string: source)
+        let markers = highlighter.apply(to: storage, font: font, paragraphStyle: paragraph)
+
+        let oldRange = (source as NSString).range(of: "let x = 1")
+        storage.replaceCharacters(in: oldRange, with: "let y = 2")
+        let updated = highlighter.applyIncremental(
+            to: storage,
+            font: font,
+            paragraphStyle: paragraph,
+            changedRange: oldRange,
+            changeInLength: 0,
+            previousFenceMarkers: markers
+        )
+        XCTAssertNotNil(updated, "an edit inside a code block keeps the fence structure")
+        assertMatchesFullHighlight(storage, font: font, paragraph: paragraph)
+        XCTAssertEqual(color(at: oldRange.location, in: storage), theme.nsCodeColor)
+    }
+
+    func testIncrementalFenceEditRequestsFullFallback() {
+        let highlighter = MarkdownSyntaxHighlighter(theme: theme)
+        let storage = NSTextStorage(string: "```\ncode\n```")
+        let markers = highlighter.apply(to: storage, font: font, paragraphStyle: paragraph)
+
+        storage.replaceCharacters(in: NSRange(location: 0, length: 3), with: "``")
+        let updated = highlighter.applyIncremental(
+            to: storage,
+            font: font,
+            paragraphStyle: paragraph,
+            changedRange: NSRange(location: 0, length: 2),
+            changeInLength: -1,
+            previousFenceMarkers: markers
+        )
+        XCTAssertNil(updated, "editing a fence delimiter must fall back to a full pass")
+    }
+
+    func testIncrementalSetextEditMatchesFullHighlight() {
+        let highlighter = MarkdownSyntaxHighlighter(theme: theme)
+        let storage = NSTextStorage(string: "Title\n=====\n\nbody")
+        let markers = highlighter.apply(to: storage, font: font, paragraphStyle: paragraph)
+
+        storage.replaceCharacters(in: NSRange(location: 0, length: 5), with: "New Title")
+        let updated = highlighter.applyIncremental(
+            to: storage,
+            font: font,
+            paragraphStyle: paragraph,
+            changedRange: NSRange(location: 0, length: 9),
+            changeInLength: 4,
+            previousFenceMarkers: markers
+        )
+        XCTAssertNotNil(updated)
+        assertMatchesFullHighlight(storage, font: font, paragraph: paragraph)
+        XCTAssertEqual(color(at: 0, in: storage), theme.nsHeadingColor)
+    }
 }

@@ -11,9 +11,12 @@ public enum TerminalUtility {
         public var errorDescription: String? {
             switch self {
             case .cliNotFound:
-                return "The macmarkdown utility was not found inside the app bundle."
+                return String(localized: "The macmarkdown utility was not found inside the app bundle.")
             case .permissionDenied(let path):
-                return "Couldn’t write \(path). Check the permissions of /usr/local/bin."
+                return String(
+                    format: String(localized: "Couldn’t write %@. Check the permissions of /usr/local/bin."),
+                    path
+                )
             }
         }
     }

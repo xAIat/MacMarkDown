@@ -280,7 +280,8 @@ public enum EditorFormatCommand: String, Sendable, CaseIterable {
     case paragraph, h1, h2, h3, h4, h5, h6
     case strong, emphasis, inlineCode, strikethrough
     case underline, highlight, comment
-    case unorderedList, orderedList, blockquote, codeBlock
+    case unorderedList, orderedList, taskList, blockquote, codeBlock
+    case horizontalRule
     case link, image
     case indent, unindent
     case newParagraph
@@ -296,7 +297,9 @@ a collection of string transformations that are testable without any text view:
   (`**`, `*`, `` ` ``, `~~`, `_`, `==`, `<!--`), inserting a placeholder for an empty
   selection (link text, image alt text).
 - `toggleBlock` — toggles a line-level construct (unordered list, ordered list,
-  blockquote) across every line of the selection.
+  task list, blockquote) across every line of the selection.
+- `insertHorizontalRule` — inserts a `---` thematic break padded with blank lines
+  so it cannot be misread as a setext heading.
 - `setHeaderLevel` — sets or clears heading levels.
 - `indentLines` / `unindentLines` — indentation with the user's tab padding.
 
@@ -386,6 +389,12 @@ The editor exposes a small event API (`MarkdownPlugin`): a plug-in is registered
 torn down with `tearDown()`. This is an in-process extension point for editor
 behaviour; app-level plug-in bundles are described in the business overview.
 
+App-level bundles implement `MacMarkDownPlugIn` (`name`, `run(_:)`) and may
+implement `MacMarkDownConfigurablePlugIn` to return a SwiftUI settings view.
+`PlugInAPI.currentVersion` is `1`; Info.plist key `MacMarkDownPlugInAPIVersion`
+selects the required API (default `1`). Bundles are signature-checked, metadata is
+validated before loading, and skip reasons are exposed to Settings → Plug-ins.
+
 ## 9. Accessibility
 
 `MarkdownTextView` is a plain `NSView`, so VoiceOver would see nothing useful without
@@ -401,6 +410,12 @@ explicit work. The view exposes itself as a text area with the standard geometry
 
 Because these APIs read from the same layout manager as the rest of the editor, they
 stay correct across wrapping, scrolling and viewport recycling.
+
+SwiftUI chrome also supplies explicit VoiceOver annotations: toolbar actions have
+accessibility labels, outline rows announce the heading title, level and jump hint,
+find-bar icon buttons and replace fields are labeled, and `WordCountBar` combines
+its label and value into one accessibility element. Settings text fields carry labels
+and template hints.
 
 ## 10. SwiftUI Hosting and Preview Integration
 
@@ -464,7 +479,7 @@ computed by bisection, so the two panes cannot chase each other.
 | IME marked-text handling | `MarkdownTextViewTests` (`setMarkedText`, `unmarkText`, marked ranges) |
 | Accessibility geometry | `MarkdownTextViewTests` |
 | Scroll sync and anchors | `ScrollSyncServiceTests`, `ScrollSyncCoordinatorTests` |
-| Large-document performance | XCTest `measure` harness over 10k+ line documents (planned) |
+| Large-document performance | `PerformanceTests` (`XCTest.measure`) + `scripts/benchmark.sh` covering parsing, incremental parsing, highlighting, scroll sync, find, outline lookup and attributed rendering |
 
 Editor behavior tests run against the real `MarkdownTextView` and the
 `EditorTextViewHost` seam, so the formatting and smart-editing transformations stay

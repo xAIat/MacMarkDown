@@ -47,7 +47,7 @@ open MacMarkDown.xcodeproj
 
 ### 2.3 解决依赖
 
-Xcode 会在首次打开时自动解析 Swift Package Manager 依赖（`swift-markdown` 与 `Yams`）。如果没有，请运行：
+Xcode 会在首次打开时自动解析 Swift Package Manager 依赖（`swift-markdown`、`Yams` 与 `Sparkle`）。如果没有，请运行：
 
 ```bash
 xcodebuild -project MacMarkDown.xcodeproj -scheme MacMarkDown -resolvePackageDependencies
@@ -113,7 +113,8 @@ MacMarkDown/
 │   │   └── …
 │   ├── Markdown/                    # swift-markdown 解析与元素模型
 │   │   ├── MarkdownParser.swift
-│   │   └── MarkdownElement.swift
+│   │   ├── MarkdownElement.swift
+│   │   └── DocumentOutline.swift # 标题大纲模型与行映射
 │   ├── Theme/                       # 预览主题与编辑器主题
 │   │   ├── Theme.swift
 │   │   ├── EditorTheme.swift
@@ -122,14 +123,15 @@ MacMarkDown/
 │   │   └── Preferences.swift
 │   ├── Services/                    # 业务逻辑，按领域分组
 │   │   ├── Editor/                  # 格式化、编辑操作、查找、高亮
-│   │   ├── Export/ExportService.swift
+│   │   ├── Export/                  # ExportService、PDFPageOptions、BatchExportService
 │   │   ├── Preview/                 # AttributedRenderer、Renderer、RenderService 等
 │   │   ├── ScrollSync/              # ScrollSyncService、ScrollSyncCoordinator
-│   │   └── PlugIn/PlugInManager.swift
+│   │   ├── PlugIn/PlugInManager.swift
+│   │   └── Updates/UpdateConfiguration.swift
 │   ├── Extensions/StringExtensions.swift
 │   ├── Tools/                       # Constants、FontResolver、ResourceLoader、TerminalUtility
 │   ├── UI/
-│   │   ├── Shared/                  # 文档、预览与设置视图
+│   │   ├── Shared/                  # 文档（大纲侧栏、窗格）、预览与设置视图
 │   │   └── macOS/                   # MarkdownTextView（TextKit 2）、预览表面、Touch Bar
 │   ├── Resources/                   # MacMarkDownKit 的 bundle 资源
 │   │   ├── Styles/                  # 预览样式表（.css）
@@ -151,7 +153,7 @@ MacMarkDown/
 │   ├── guide/
 │   ├── postmortems/
 │   └── reference/
-├── scripts/                         # build.sh、lint.sh、test.sh
+├── scripts/                         # build.sh、lint.sh、test.sh、benchmark.sh
 └── README.md / README.zh.md
 ```
 
@@ -178,6 +180,7 @@ MacMarkDown 是一款地道的 macOS 文档应用：自研的 TextKit 2 编辑�
 |----------------|------|--------------------------------|
 | `swift-markdown` | 0.6+ | Apple 的 Markdown 解析器（AST）|
 | `Yams`         | 5.0+ | 解析 front matter 中的 YAML    |
+| `Sparkle`      | 2.9+ | 自动更新（二进制 XCFramework）|
 
 `swift-markdown` 底层的 C 解析器 `swift-cmark` 会作为传递依赖自动解析，无需单独声明。
 这些依赖在 `project.yml`（Xcode 包依赖）中声明，由 Xcode 解析。默认情况下不使用其他外部依赖。
@@ -338,7 +341,7 @@ xcodebuild test -scheme MacMarkDown -enableCodeCoverage YES \
   `MarkdownPreviewSurface`）；只有表格、数学公式与图表块使用 WKWebView，
   在 Safari 中启用 **Develop → MacMarkDown** 即可检查这些 Web 块。
 - **并发问题**：使用 Thread Sanitizer（**Scheme → Diagnostics → Thread Sanitizer**）来捕获数据竞争。
-- **性能分析**：使用 Instruments 的 **Time Profiler** 模板来识别热点路径。
+- **性能分析**：运行 `./scripts/benchmark.sh` 获取可重复的 `PerformanceTests` 计时（解析、增量解析、高亮、滚动同步、查找、大纲查表、属性化渲染），再用 Instruments 的 **Time Profiler** 模板做更深入的分析。
 
 ## 10. 常见任务
 
@@ -383,6 +386,7 @@ xcodebuild test -scheme MacMarkDown -enableCodeCoverage YES \
 - `./scripts/build.sh [debug|release]` —— 构建验证，产物写入 `.derived/`。
 - `./scripts/lint.sh` —— 严格并发警告、TODO/FIXME 标记、文件结构与 TextKit 2 合规检查。
 - `./scripts/test.sh [--coverage]` —— 单元测试，可选生成覆盖率结果包。
+- `./scripts/benchmark.sh` —— 仅运行 `PerformanceTests` 并打印实测耗时。
 
 典型的流水线在每次推送以及每个发往 `main` 的 PR 上运行构建、检查与测试，
 并发布 `test.sh --coverage` 生成的覆盖率报告。请让 CI 服务（例如 GitHub Actions）
@@ -390,4 +394,4 @@ xcodebuild test -scheme MacMarkDown -enableCodeCoverage YES \
 
 ---
 
-*最后更新：2026-09-15*
+*最后更新：2026-12-18*

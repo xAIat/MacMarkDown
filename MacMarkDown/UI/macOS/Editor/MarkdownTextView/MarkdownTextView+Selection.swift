@@ -112,6 +112,12 @@ extension MarkdownTextView {
         }
         window?.makeFirstResponder(self)
         let point = containerPoint(for: event)
+        // The read-only preview surface is not editable, so a plain click on a
+        // link follows it instead of starting a selection.
+        if !isEditable, event.clickCount == 1, let url = linkURL(at: point) {
+            onLinkClick?(url)
+            return
+        }
 
         // A press inside the existing selection may start a drag-out gesture.
         // The selection is kept until the drag disambiguates: a quick drag
@@ -190,6 +196,18 @@ extension MarkdownTextView {
             updateSelections([caret])
         }
         pendingDragOrigin = nil
+    }
+
+    /// The link attribute at the character under `point`, if any.
+    private func linkURL(at point: NSPoint) -> URL? {
+        guard let caret = caretSelection(at: point),
+              let textRange = caret.textRanges.first,
+              let textStorage,
+              textStorage.length > 0
+        else { return nil }
+        let range = textContentStorage.range(from: textRange)
+        let index = min(range.location, textStorage.length - 1)
+        return textStorage.attribute(.link, at: index, effectiveRange: nil) as? URL
     }
 
     /// Whether `point` (content coordinates) falls inside a selected range.

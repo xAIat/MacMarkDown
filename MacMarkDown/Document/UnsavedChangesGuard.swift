@@ -59,17 +59,34 @@ public final class UnsavedChangesGuard: NSObject, NSWindowDelegate {
         }
     }
 
+    /// Confirms every dirty document in order. Used on quit so unsaved edits
+    /// in background windows are never silently discarded.
+    public func confirmCloseAll(_ documents: [MarkdownDocument]) -> Bool {
+        for candidate in documents where candidate.isEdited {
+            document = candidate
+            if !confirmClose() {
+                document = nil
+                return false
+            }
+        }
+        document = nil
+        return true
+    }
+
     // MARK: - Prompt / save (overridable for tests)
 
     private func prompt(_ document: MarkdownDocument) -> Decision {
         if let promptOverride { return promptOverride(document) }
         let alert = NSAlert()
-        alert.messageText = "Do you want to save the changes made to “\(document.displayTitle)”?"
-        alert.informativeText = "Your changes will be lost if you don’t save them."
+        alert.messageText = String(
+            format: String(localized: "Do you want to save the changes made to “%@”?"),
+            document.displayTitle
+        )
+        alert.informativeText = String(localized: "Your changes will be lost if you don’t save them.")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Don’t Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Don’t Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             return .save
@@ -115,10 +132,10 @@ public final class UnsavedChangesGuard: NSObject, NSWindowDelegate {
 
     private func presentSaveError(_ error: Error) {
         let alert = NSAlert()
-        alert.messageText = "The document couldn’t be saved."
+        alert.messageText = String(localized: "The document couldn’t be saved.")
         alert.informativeText = error.localizedDescription
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()
     }
 }

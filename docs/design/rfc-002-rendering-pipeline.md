@@ -48,7 +48,7 @@ Input: Markdown text (String) + MarkdownParseOptions + Theme
         │
         ▼
 Step 1  MarkdownParser: line-preserving preprocessing → swift-markdown
-        │  Document → ParsedDocument([MarkdownElement], [DocumentAnchor])
+        │  Document → ParsedDocument([MarkdownElement], [DocumentAnchor], [DocumentOutlineItem])
         │  (Sendable values; the parser runs on the main actor)
         ▼
 Step 2  [MarkdownElement] is the shared model for every output surface
@@ -92,8 +92,16 @@ public struct MarkdownParseOptions: Sendable, Hashable {
 }
 ```
 
-There is no incremental parsing in v1; the whole document is re-analyzed on
-each render, and the debounce in Step 5 keeps interactive editing responsive.
+Whole-document parsing remains the correctness baseline, and the debounce in Step 5
+keeps interactive editing responsive. Above it, `MarkdownIncrementalParser` splits
+eligible documents at safe blank-line boundaries outside fences, reuses unchanged
+top-level segments between edits, and rewrites anchor paths and outline line numbers
+for shifted segments. Documents with global features (front matter, footnotes, math,
+TOC, reference link definitions, multi-line HTML blocks) fall back to a full parse,
+and an initial assembled parse must match the full parse exactly before the segment
+cache is armed. `RenderService` returns the cached result when text and options are
+unchanged and records `lastParseOutcome` (`usedIncremental`, `wasCached`,
+`parsedSegments`, `reusedSegments`) for tests and benchmarks.
 
 ## 5. Step 1 — Parse to the Element Tree
 
@@ -122,19 +130,22 @@ public func parseDocument(_ text: String, options: MarkdownParseOptions) -> Pars
     let document = Document(parsing: body)
     var elements: [MarkdownElement] = []
     var anchors: [DocumentAnchor] = []
+    var outline: [DocumentOutlineItem] = []
     for block in document.blockChildren {
-        if let element = convertBlock(block, path: [elements.count], anchors: &anchors) {
+        if let element = convertBlock(
+            block, path: [elements.count], anchors: &anchors, outline: &outline
+        ) {
             elements.append(element)
         }
     }
-    return ParsedDocument(elements: elements, anchors: anchors)
+    return ParsedDocument(elements: elements, anchors: anchors, outline: outline)
 }
 ```
 
 - Runs synchronously on the main actor inside the debounced render window
   (RFC-001 §8); inputs and outputs are `Sendable` values.
-- `ParsedDocument` carries the element tree plus the ordered scroll anchors;
-  it performs no UI work.
+- `ParsedDocument` carries the element tree, the ordered scroll anchors and the
+  heading outline (source line + level + title); it performs no UI work.
 - Errors are surfaced as render status (`RenderService.lastError`), never
   thrown through the view hierarchy.
 - **HTML output contract**: the test suite pins HTML output for every
@@ -264,7 +275,7 @@ guarded by `RenderService`'s debounce:
 - The debounce interval is `Constants.defaultDebounceInterval`, owned by
   `RenderService`; a new `scheduleRender` cancels the previous
   `DispatchWorkItem`, so work never stacks.
-- `RenderService` publishes `elements`, `anchors` and `renderedHTML` as
+- `RenderService` publishes `elements`, `anchors`, `outline` and `renderedHTML` as
   `@Observable` properties, so views update only when a render completes.
 - During a parse the preview keeps the last good frame; `isRendering` drives
   the optional progress affordance.
@@ -302,6 +313,11 @@ try html.write(to: url, atomically: true, encoding: .utf8)
 - Mermaid, Graphviz (Viz.js) and MathJax scripts are injected exactly once per
   document, inlined from bundled resources where available so exports work
   offline.
+- PDF export and printing render through `PaginatedPrintTextView`, which supplies
+  `pageHeader` / `pageFooter` attributed strings from `PDFPageOptions` templates
+  (`{title}`, `{page}`, `{pages}`, `{date}`) via `NSPrintHeaderAndFooter`.
+- `BatchExportService` exports many files to HTML or PDF with progress callbacks,
+  cancellation checks, per-file failure results and unique non-overwriting names.
 - Export HTML is covered by the test suite, which pins output for every
   supported extension.
 
@@ -323,11 +339,14 @@ try html.write(to: url, atomically: true, encoding: .utf8)
 | SwiftUI/TextKit layout + first paint | < 120 ms after the debounce window |
 | Memory for a 100 MB Markdown file | bounded; services hold no cycles across documents |
 | Stale render cancellation latency | < 1 ms (work item cancel) |
+| Incremental edit of one block | 1 segment re-parsed; unchanged segments reused |
+| Benchmark harness | `PerformanceTests` + `./scripts/benchmark.sh` (parser, incremental parser, highlighter, scroll sync, find, outline lookup, attributed rendering) |
 
 ## 13. Open Questions
 
-1. Should v2 support incremental AST diffing so edits re-render only changed
-   subtrees, or is whole-document re-parse within budget indefinitely?
+1. ~~Should v2 support incremental AST diffing?~~ **Addressed:** top-level segment
+   reuse covers interactive edits; subtree-level attributed-preview diffing remains a
+   future optimization measured by `PerformanceTests`.
 2. When preview and HTML export diverge (for example, a browser-only math
    feature), which surface is authoritative — must the native preview match
    export exactly, or may it present a clearly labelled best-effort subset?

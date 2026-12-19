@@ -109,4 +109,53 @@ final class PreferencesTests: XCTestCase {
         preferences.editorBaseFontName = "Menlo"
         XCTAssertEqual(preferences.previewFontFamily, "Menlo")
     }
+    /// Default documents and the app environment share one Preferences
+    /// instance, so changing a setting affects already-open documents.
+    @MainActor
+    func testDefaultDocumentUsesSharedPreferences() {
+        let document = MarkdownDocument(preferences: .shared)
+        XCTAssertTrue(document.preferences === Preferences.shared)
+    }
+
+
+    @MainActor
+    func testStrikethroughReadsLegacyMisspelledKeyAndWritesCorrectedKey() {
+        let name = "MacMarkDownPreferencesStrikethroughTests"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        defaults.set(false, forKey: "extensionStrikethough")
+        let preferences = Preferences(defaults: defaults)
+        XCTAssertFalse(preferences.extensionStrikethrough)
+
+        preferences.extensionStrikethrough = true
+        XCTAssertEqual(defaults.object(forKey: "extensionStrikethrough") as? Bool, true)
+    }
+
+    @MainActor
+    func testTaskListAndFrontMatterAreMarkdownExtensionOptions() {
+        let preferences = freshPreferences()
+        XCTAssertTrue(preferences.parseOptions.enableTaskList)
+        XCTAssertTrue(preferences.parseOptions.enableFrontMatter)
+
+        preferences.extensionTaskList = false
+        preferences.extensionFrontMatter = false
+        XCTAssertFalse(preferences.parseOptions.enableTaskList)
+        XCTAssertFalse(preferences.parseOptions.enableFrontMatter)
+        // The legacy HTML-named accessors forward to the same values.
+        XCTAssertFalse(preferences.htmlTaskList)
+        XCTAssertFalse(preferences.htmlDetectFrontMatter)
+    }
+
+    @MainActor
+    func testLegacyTaskListAndFrontMatterKeysMigrate() {
+        let name = "MacMarkDownPreferencesLegacyMarkdownTests"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        defaults.set(false, forKey: "htmlTaskList")
+        defaults.set(false, forKey: "htmlDetectFrontMatter")
+        let preferences = Preferences(defaults: defaults)
+        XCTAssertFalse(preferences.extensionTaskList)
+        XCTAssertFalse(preferences.extensionFrontMatter)
+    }
+
 }

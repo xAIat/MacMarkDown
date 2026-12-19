@@ -21,6 +21,12 @@ public final class FindController {
     public private(set) var currentIndex: Int?
 
     private var text = ""
+    /// True when the document text changed while the find bar was closed; the
+    /// scan is deferred until the next query change or navigation action.
+    private var matchesAreStale = false
+    /// Number of full document scans performed. Internal so tests can verify
+    /// that an inactive find bar does not rescan on every keystroke.
+    private(set) var recomputeCount = 0
 
     public init() {}
 
@@ -29,14 +35,34 @@ public final class FindController {
     /// Updates the document text and recomputes matches (keeping the current
     /// match selected when possible).
     public func updateText(_ newText: String) {
+        let changed = newText != text
+        if changed {
+            text = newText
+            matchesAreStale = true
+        }
+        guard changed || matchesAreStale else { return }
+        recomputeMatches()
+    }
+
+    /// Records a document edit without scanning for matches. Used while the
+    /// find bar is closed: the next `updateText`, query/case change or
+    /// navigation action recomputes once against the latest text.
+    public func noteTextChanged(_ newText: String) {
         guard newText != text else { return }
         text = newText
-        recomputeMatches()
+        matchesAreStale = true
     }
 
     // MARK: - Matching
 
+    private func ensureMatchesCurrent() {
+        guard matchesAreStale else { return }
+        recomputeMatches()
+    }
+
     private func recomputeMatches() {
+        matchesAreStale = false
+        recomputeCount += 1
         guard !query.isEmpty else {
             matches = []
             currentIndex = nil
@@ -69,12 +95,13 @@ public final class FindController {
     /// The match selected next, if any. `from` is the editor caret; searching
     /// forward starts after it, backward before it.
     public func nextMatch(after location: Int? = nil) -> NSRange? {
+        ensureMatchesCurrent()
         guard !matches.isEmpty else { return nil }
         guard let location else {
             currentIndex = ((currentIndex ?? -1) + 1) % matches.count
             return matches[currentIndex!]
         }
-        if let index = matches.firstIndex(where: { $0.location > location }) {
+        if let index = firstMatchStartingAfter(location) {
             currentIndex = index
         } else {
             currentIndex = 0
@@ -83,12 +110,13 @@ public final class FindController {
     }
 
     public func previousMatch(before location: Int? = nil) -> NSRange? {
+        ensureMatchesCurrent()
         guard !matches.isEmpty else { return nil }
         guard let location else {
             currentIndex = ((currentIndex ?? matches.count) - 1 + matches.count) % matches.count
             return matches[currentIndex!]
         }
-        if let index = matches.lastIndex(where: { $0.location + $0.length < location }) {
+        if let index = lastMatchEndingBefore(location) {
             currentIndex = index
         } else {
             currentIndex = matches.count - 1
@@ -96,16 +124,34 @@ public final class FindController {
         return matches[currentIndex!]
     }
 
-    /// The match under/at the caret, if any.
+    /// The match under/at the caret, if any. The caret at the exact end of a
+    /// match is outside it (`match(at:)` uses a half-open range).
     public func match(at location: Int) -> NSRange? {
-        matches.first { $0.location <= location && location <= $0.location + $0.length }
+        ensureMatchesCurrent()
+        var low = 0
+        var high = matches.count - 1
+        var candidate: Int?
+        while low <= high {
+            let mid = (low + high) / 2
+            if matches[mid].location <= location {
+                candidate = mid
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        guard let candidate else { return nil }
+        let match = matches[candidate]
+        return location < NSMaxRange(match) ? match : nil
     }
 
     // MARK: - Replace
 
     /// Replaces the current match. Returns the new text and the selection to
-    /// restore (the start of the replacement), or `nil` when nothing matched.
+    /// restore (a caret immediately after the replacement), or `nil` when
+    /// nothing matched.
     public func replaceCurrent(in text: String) -> (text: String, selection: NSRange)? {
+        ensureMatchesCurrent()
         guard let currentIndex, matches.indices.contains(currentIndex) else { return nil }
         let range = matches[currentIndex]
         let newText = (text as NSString).replacingCharacters(in: range, with: replacement)
@@ -113,9 +159,41 @@ public final class FindController {
         return (newText, selection)
     }
 
+    /// Index of the first match whose start is strictly after `location`.
+    private func firstMatchStartingAfter(_ location: Int) -> Int? {
+        var low = 0
+        var high = matches.count
+        while low < high {
+            let mid = (low + high) / 2
+            if matches[mid].location <= location {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        return low < matches.count ? low : nil
+    }
+
+    /// Index of the last match whose end is strictly before `location`.
+    private func lastMatchEndingBefore(_ location: Int) -> Int? {
+        var low = 0
+        var high = matches.count
+        while low < high {
+            let mid = (low + high) / 2
+            if NSMaxRange(matches[mid]) < location {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        let index = low - 1
+        return index >= 0 ? index : nil
+    }
+
     /// Replaces every match. Returns the new text and the number of
     /// replacements, or `nil` when there was nothing to do.
     public func replaceAll(in text: String) -> (text: String, count: Int)? {
+        ensureMatchesCurrent()
         guard !matches.isEmpty else { return nil }
         let result = NSMutableString(string: text)
         var applied = 0

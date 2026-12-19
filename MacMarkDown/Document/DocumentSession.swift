@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Observation
 
 /// Tracks every open document window so non-view entry points (the app
 /// delegate, the File menu) can reach the *key* window's document without
@@ -8,6 +9,7 @@ import Foundation
 /// Multi-window model: each `DocumentView` registers an entry keyed by a
 /// stable per-window id; commands act on the key window's entry.
 @MainActor
+@Observable
 public final class DocumentSession {
 
     public static let shared = DocumentSession()
@@ -32,6 +34,10 @@ public final class DocumentSession {
 
     private var entries: [UUID: Entry] = [:]
     private var registrationOrder: [UUID] = []
+    /// Bumped on registry mutations so SwiftUI menus observing computed
+    /// properties (such as `isCurrentDocumentBound`) refresh reliably even
+    /// when only the weak window reference changed.
+    private var revision = 0
 
     /// Set by `DocumentView` so a file-open request can open a fresh window.
     public var openNewWindow: (() -> Void)?
@@ -58,18 +64,26 @@ public final class DocumentSession {
             entries[id] = Entry(document: document, window: window, load: load)
             registrationOrder.append(id)
         }
+        revision &+= 1
     }
 
     /// Updates the window backing a registration (the window appears after the
     /// view's first body evaluation).
     public func updateWindow(id: UUID, window: NSWindow?) {
-        entries[id]?.window = window
+        // `WindowAccessor.updateNSView` reports the window on every SwiftUI
+        // update. Only a real identity change may bump `revision`, otherwise
+        // observation invalidates the view graph again and re-enters
+        // `updateNSView` forever.
+        guard let entry = entries[id], entry.window !== window else { return }
+        entry.window = window
+        revision &+= 1
     }
 
     /// Called by `DocumentView` when it disappears.
     public func unregister(id: UUID) {
         entries[id] = nil
         registrationOrder.removeAll { $0 == id }
+        revision &+= 1
     }
 
     // MARK: - Lookup
@@ -77,6 +91,7 @@ public final class DocumentSession {
     /// The entry for the key window, or the most recently registered window
     /// when nothing is key (headless tests, app inactive).
     public var keyEntry: Entry? {
+        _ = revision
         if let keyWindow = NSApplication.shared.keyWindow,
            let match = entries.values.first(where: { $0.window === keyWindow }) {
             return match
@@ -118,6 +133,10 @@ public final class DocumentSession {
         return true
     }
 
+    /// Whether the app has installed the `openWindow` hook (at least one
+    /// document window has appeared).
+    public var canOpenNewWindow: Bool { openNewWindow != nil }
+
     /// Routes a Finder/CLI file open: reuses the key window when it holds a
     /// blank, unedited document; otherwise queues the file for a new window.
     ///
@@ -129,8 +148,14 @@ public final class DocumentSession {
             entry.open(url)
             return true
         }
-        DocumentOpenQueue.shared.enqueue([url])
-        requestNewWindow()
+        // Queue silently: notifying every window would let the key window
+        // consume the URL and replace its document instead of the new window.
+        DocumentOpenQueue.shared.enqueueSilently([url])
+        // Before the first scene appears there is no openWindow hook yet; the
+        // launch window (and its pending-file drain) will pick the URL up.
+        if canOpenNewWindow {
+            requestNewWindow()
+        }
         return false
     }
 }
@@ -154,6 +179,8 @@ extension Notification.Name {
     public static let toggleEditorPane = Notification.Name("MacMarkDownToggleEditorPane")
     /// Posted by the View menu to toggle the preview pane.
     public static let togglePreviewPane = Notification.Name("MacMarkDownTogglePreviewPane")
+    /// Posted by the View menu to toggle the outline sidebar.
+    public static let toggleOutline = Notification.Name("MacMarkDownToggleOutline")
     /// Posted by the View menu to render the preview on demand.
     public static let renderDocumentRequest = Notification.Name("MacMarkDownRenderDocumentRequest")
     /// Posted by the View menu to show/hide the window toolbar.
@@ -168,6 +195,10 @@ extension Notification.Name {
     public static let exportHTMLRequest = Notification.Name("MacMarkDownExportHTMLRequest")
     /// Posted by the File menu to export the document as PDF.
     public static let exportPDFRequest = Notification.Name("MacMarkDownExportPDFRequest")
+    /// Posted by the File menu to batch-export Markdown files as HTML.
+    public static let batchExportHTMLRequest = Notification.Name("MacMarkDownBatchExportHTMLRequest")
+    /// Posted by the File menu to batch-export Markdown files as PDF.
+    public static let batchExportPDFRequest = Notification.Name("MacMarkDownBatchExportPDFRequest")
     /// Posted by the File menu to print the document.
     public static let printDocumentRequest = Notification.Name("MacMarkDownPrintDocumentRequest")
     /// Posted by the File menu to copy the rendered HTML.

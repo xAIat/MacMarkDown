@@ -8,16 +8,11 @@ import Markdown
 ///
 /// The parser walks the `swift-markdown` `Document` node tree and produces a
 /// lightweight, `Sendable` element representation that is easy to render.
-@MainActor
-public final class MarkdownParser: @unchecked Sendable {
+public final class MarkdownParser: Sendable {
 
     // MARK: Public
 
     public init() {}
-
-    /// The options for the parse currently in flight. `parse` is synchronous
-    /// and the parser is main-actor bound, so this cannot be observed mid-parse.
-    private var options = MarkdownParseOptions()
 
     /// Parse Markdown text into elements (no scroll anchors).
     public func parse(_ text: String, options: MarkdownParseOptions = MarkdownParseOptions()) -> [MarkdownElement] {
@@ -32,7 +27,6 @@ public final class MarkdownParser: @unchecked Sendable {
     /// definitions are blanked (not removed), and inline math records a line
     /// map. This lets the editor resolve each anchor line to a layout position.
     public func parseDocument(_ text: String, options: MarkdownParseOptions = MarkdownParseOptions()) -> ParsedDocument {
-        self.options = options
         var elements: [MarkdownElement] = []
         var anchors: [DocumentAnchor] = []
 
@@ -68,13 +62,15 @@ public final class MarkdownParser: @unchecked Sendable {
         // `NO_INTRA_EMPHASIS`: escape word-internal `*`/`_` so they are not
         // parsed as emphasis (swift-markdown has no such option).
         if !options.enableIntraEmphasis {
-            body = Self.transformOutsideFencedCode(body) { Self.escapeIntraWordEmphasis(in: $0) }
+            let protected = Self.codeProtectedRanges(in: body)
+            body = Self.escapeIntraWordEmphasis(in: body, protected: protected)
         }
 
         // swift-markdown has no dedicated bare-URL autolink option; wrap bare
         // URLs in angle brackets so its built-in autolink recognizes them.
         if options.enableAutolink {
-            body = Self.transformOutsideFencedCode(body) { Self.applyAutolinks(to: $0) }
+            let protected = Self.codeProtectedRanges(in: body)
+            body = Self.applyAutolinks(to: body, protected: protected)
         }
 
         // Math spans are rewritten to fenced blocks, which changes the line
@@ -106,10 +102,13 @@ public final class MarkdownParser: @unchecked Sendable {
             return lineMap[parsedLine - 1] + 1
         }
 
+        var outline: [DocumentOutlineItem] = []
         for block in document.blockChildren {
             let path = [elements.count]
             if let element = convertBlock(
-                block, text: body, path: path, anchors: &anchors, originalLine: originalLine
+                block, text: body, path: path, anchors: &anchors,
+                outline: &outline,
+                originalLine: originalLine, options: options
             ) {
                 elements.append(element)
             }
@@ -137,7 +136,7 @@ public final class MarkdownParser: @unchecked Sendable {
                 return DocumentAnchor(path: path, line: anchor.line)
             }
         }
-        return ParsedDocument(elements: elements, anchors: anchors)
+        return ParsedDocument(elements: elements, anchors: anchors, outline: outline)
     }
 
     // MARK: - Footnotes
@@ -150,12 +149,19 @@ public final class MarkdownParser: @unchecked Sendable {
         var definitions: [String: String] = [:]
         var order: [String] = []
         var keptLines: [String] = []
+        let protected = codeProtectedRanges(in: body)
 
         let pattern = #"^\[\^([^\]]+)\]:\s*(.*)$"#
         let regex = try? NSRegularExpression(pattern: pattern)
+        var lineOffset = 0
         for line in body.components(separatedBy: "\n") {
-            let range = NSRange(location: 0, length: (line as NSString).length)
-            if let match = regex?.firstMatch(in: line, range: range),
+            let lineRange = NSRange(location: lineOffset, length: (line as NSString).length)
+            defer { lineOffset += lineRange.length + 1 }
+            let startsInsideCode = protected.contains {
+                $0.location <= lineOffset && lineOffset < NSMaxRange($0)
+            }
+            if !startsInsideCode,
+               let match = regex?.firstMatch(in: line, range: NSRange(location: 0, length: lineRange.length)),
                let idRange = Range(match.range(at: 1), in: line),
                let textRange = Range(match.range(at: 2), in: line) {
                 let id = String(line[idRange])
@@ -176,19 +182,23 @@ public final class MarkdownParser: @unchecked Sendable {
     }
 
     /// Replaces `[^id]` references with the string produced by `replacement`,
-    /// numbering them in order of first appearance.
+    /// numbering them in order of first appearance. References inside code are
+    /// left untouched.
     private static func rewriteFootnoteReferences(
         in body: String,
         replacement: (String, Int) -> String
     ) -> String {
         let pattern = #"\[\^([^\]]+)\]"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return body }
+        let protected = codeProtectedRanges(in: body)
         var numbers: [String: Int] = [:]
         var next = 1
         var result = ""
         var cursor = 0
         let ns = body as NSString
         for match in regex.matches(in: body, range: NSRange(location: 0, length: ns.length)) {
+            if intersects(match.range, protected) { continue }
+            if isEscaped(ns, at: match.range.location) { continue }
             guard let idRange = Range(match.range(at: 1), in: body) else { continue }
             let id = String(body[idRange])
             let number = numbers[id] ?? {
@@ -221,7 +231,9 @@ public final class MarkdownParser: @unchecked Sendable {
         text: String,
         path: AnchorPath,
         anchors: inout [DocumentAnchor],
-        originalLine: (Int) -> Int
+        outline: inout [DocumentOutlineItem],
+        originalLine: (Int) -> Int,
+        options: MarkdownParseOptions
     ) -> MarkdownElement? {
         func record(_ node: Markup) {
             if let line = node.range?.lowerBound.line {
@@ -232,10 +244,18 @@ public final class MarkdownParser: @unchecked Sendable {
         switch block {
         case let heading as Heading:
             record(heading)
-            return .heading(level: heading.level, text: inlineText(of: heading))
+            let headingText = inlineText(of: heading)
+            if let line = heading.range?.lowerBound.line {
+                outline.append(DocumentOutlineItem(
+                    level: heading.level,
+                    title: headingText,
+                    line: originalLine(line)
+                ))
+            }
+            return .heading(level: heading.level, text: headingText)
         case let paragraph as Paragraph:
             record(paragraph)
-            return .paragraph(convertInlines(paragraph.inlineChildren))
+            return .paragraph(convertInlines(paragraph.inlineChildren, options: options))
         case let codeBlock as CodeBlock:
             record(codeBlock)
             if !options.enableFencedCode, isFencedCodeBlock(codeBlock, in: text) {
@@ -248,16 +268,18 @@ public final class MarkdownParser: @unchecked Sendable {
             record(ordered)
             let items = convertListItems(
                 Array(ordered.listItems), parentPath: path, text: text,
-                anchors: &anchors, originalLine: originalLine
+                anchors: &anchors, outline: &outline,
+                originalLine: originalLine, options: options
             )
-            return listElement(items: items, ordered: true)
+            return listElement(items: items, ordered: true, options: options)
         case let unordered as UnorderedList:
             record(unordered)
             let items = convertListItems(
                 Array(unordered.listItems), parentPath: path, text: text,
-                anchors: &anchors, originalLine: originalLine
+                anchors: &anchors, outline: &outline,
+                originalLine: originalLine, options: options
             )
-            return listElement(items: items, ordered: false)
+            return listElement(items: items, ordered: false, options: options)
         case let blockQuote as BlockQuote:
             record(blockQuote)
             var children: [MarkdownElement] = []
@@ -265,7 +287,8 @@ public final class MarkdownParser: @unchecked Sendable {
                 let childPath = path + [children.count]
                 if let element = convertBlock(
                     child, text: text, path: childPath,
-                    anchors: &anchors, originalLine: originalLine
+                    anchors: &anchors, outline: &outline,
+                    originalLine: originalLine, options: options
                 ) {
                     children.append(element)
                 }
@@ -281,6 +304,7 @@ public final class MarkdownParser: @unchecked Sendable {
             record(block)
             return .thematicBreak
         case let html as HTMLBlock:
+            record(html)
             return .rawHTML(html.rawHTML)
         default:
             return nil
@@ -289,9 +313,13 @@ public final class MarkdownParser: @unchecked Sendable {
 
     /// Emits a task list when checkbox items are present and the extension is
     /// enabled; otherwise a regular list.
-    private func listElement(items: [ListItem], ordered: Bool) -> MarkdownElement {
+    private func listElement(
+        items: [ListItem],
+        ordered: Bool,
+        options: MarkdownParseOptions
+    ) -> MarkdownElement {
         if options.enableTaskList, items.contains(where: { $0.isChecked != nil }) {
-            return .taskList(items)
+            return ordered ? .orderedTaskList(items) : .taskList(items)
         }
         return ordered ? .orderedList(items) : .unorderedList(items)
     }
@@ -312,7 +340,9 @@ public final class MarkdownParser: @unchecked Sendable {
         parentPath: AnchorPath,
         text: String,
         anchors: inout [DocumentAnchor],
-        originalLine: (Int) -> Int
+        outline: inout [DocumentOutlineItem],
+        originalLine: (Int) -> Int,
+        options: MarkdownParseOptions
     ) -> [ListItem] {
         var items: [ListItem] = []
         for rawItem in rawItems {
@@ -325,7 +355,8 @@ public final class MarkdownParser: @unchecked Sendable {
                 let childPath = itemPath + [children.count]
                 if let element = convertBlock(
                     child, text: text, path: childPath,
-                    anchors: &anchors, originalLine: originalLine
+                    anchors: &anchors, outline: &outline,
+                    originalLine: originalLine, options: options
                 ) {
                     children.append(element)
                 }
@@ -367,7 +398,10 @@ public final class MarkdownParser: @unchecked Sendable {
     /// command wraps multi-line selections, which swift-markdown represents as
     /// a `SoftBreak` between two text nodes). Markers that never pair up are
     /// dropped rather than leaking private-use characters into the output.
-    private func convertInlines(_ inlines: some Sequence<InlineMarkup>) -> [InlineElement] {
+    private func convertInlines(
+        _ inlines: some Sequence<InlineMarkup>,
+        options: MarkdownParseOptions
+    ) -> [InlineElement] {
         var result: [InlineElement] = []
         var active: InlineExtensionMarker?
         var inner: [InlineElement] = []
@@ -398,7 +432,7 @@ public final class MarkdownParser: @unchecked Sendable {
 
         for inline in inlines {
             guard let text = inline as? Text else {
-                emit(convertInlineNode(inline))
+                emit(convertInlineNode(inline, options: options))
                 continue
             }
             for character in text.string {
@@ -435,21 +469,27 @@ public final class MarkdownParser: @unchecked Sendable {
     }
 
     /// Converts one inline node that is not a `Text` run.
-    private func convertInlineNode(_ inline: some InlineMarkup) -> InlineElement {
+    private func convertInlineNode(
+        _ inline: some InlineMarkup,
+        options: MarkdownParseOptions
+    ) -> InlineElement {
         switch inline {
         case let emphasis as Emphasis:
-            return .emphasis(convertInlines(emphasis.inlineChildren))
+            return .emphasis(convertInlines(emphasis.inlineChildren, options: options))
         case let strong as Strong:
-            return .strong(convertInlines(strong.inlineChildren))
+            return .strong(convertInlines(strong.inlineChildren, options: options))
         case let code as InlineCode:
             return .code(code.code)
         case let link as Link:
-            return .link(url: link.destination, children: convertInlines(link.inlineChildren))
+            return .link(
+                url: link.destination,
+                children: convertInlines(link.inlineChildren, options: options)
+            )
         case let strike as Strikethrough:
             guard options.enableStrikethrough else {
                 return .text(Self.strippingExtensionMarkers(strike.plainText))
             }
-            return .strikethrough(convertInlines(strike.inlineChildren))
+            return .strikethrough(convertInlines(strike.inlineChildren, options: options))
         case let image as Image:
             return .image(url: image.source, alt: Self.strippingExtensionMarkers(image.plainText))
         case is LineBreak:
@@ -475,17 +515,17 @@ public final class MarkdownParser: @unchecked Sendable {
     private static let quoteClose: Character = "\u{E007}"
 
     /// A sentinel pair emitted by `applyInlineExtensionMarkers`.
-    private struct InlineExtensionMarker {
+    private struct InlineExtensionMarker: Sendable {
         let close: Character
-        let make: ([InlineElement]) -> InlineElement
+        let make: @Sendable ([InlineElement]) -> InlineElement
     }
 
     /// Open sentinel → the inline element the pair wraps.
     private static let extensionMarkers: [Character: InlineExtensionMarker] = [
-        underlineOpen: InlineExtensionMarker(close: underlineClose, make: InlineElement.underline),
-        highlightOpen: InlineExtensionMarker(close: highlightClose, make: InlineElement.highlight),
-        superscriptOpen: InlineExtensionMarker(close: superscriptClose, make: InlineElement.superscript),
-        quoteOpen: InlineExtensionMarker(close: quoteClose, make: InlineElement.quote),
+        underlineOpen: InlineExtensionMarker(close: underlineClose, make: { .underline($0) }),
+        highlightOpen: InlineExtensionMarker(close: highlightClose, make: { .highlight($0) }),
+        superscriptOpen: InlineExtensionMarker(close: superscriptClose, make: { .superscript($0) }),
+        quoteOpen: InlineExtensionMarker(close: quoteClose, make: { .quote($0) }),
     ]
 
     /// Every sentinel, open or close. Unpaired ones are dropped instead of
@@ -516,49 +556,52 @@ public final class MarkdownParser: @unchecked Sendable {
         to body: String,
         options: MarkdownParseOptions
     ) -> String {
-        transformOutsideFencedCode(body) { segment in
-            var result = segment
-            // Inline HTML tags and autolinks are passed through verbatim, so
-            // extension markup inside `<…>` must not be rewritten.
-            let protected = angleSpans(in: segment)
-            if options.enableUnderline {
-                result = replace(
-                    #"(?<![\\_])_(?!_)((?:[^\n]|\n(?![ \t]*\n))+?)(?<![\\_])_(?!_)"#,
-                    in: result,
-                    open: underlineOpen,
-                    close: underlineClose,
-                    protected: protected
-                )
-            }
-            if options.enableHighlight {
-                result = replace(
-                    #"==(.+?)=="#,
-                    in: result,
-                    open: highlightOpen,
-                    close: highlightClose,
-                    protected: protected
-                )
-            }
-            if options.enableSuperscript {
-                result = replace(
-                    #"\^(.+?)\^"#,
-                    in: result,
-                    open: superscriptOpen,
-                    close: superscriptClose,
-                    protected: protected
-                )
-            }
-            if options.enableQuote {
-                result = replace(
-                    #""([^"\n]+)""#,
-                    in: result,
-                    open: quoteOpen,
-                    close: quoteClose,
-                    protected: protected
-                )
-            }
-            return result
+        var result = body
+        if options.enableUnderline {
+            result = replace(
+                #"(?<![\\_])_(?!_)((?:[^\n]|\n(?![ \t]*\n))+?)(?<![\\_])_(?!_)"#,
+                in: result,
+                open: underlineOpen,
+                close: underlineClose,
+                protected: inlineExtensionProtection(in: result)
+            )
         }
+        if options.enableHighlight {
+            result = replace(
+                #"==(.+?)=="#,
+                in: result,
+                open: highlightOpen,
+                close: highlightClose,
+                protected: inlineExtensionProtection(in: result)
+            )
+        }
+        if options.enableSuperscript {
+            result = replace(
+                #"\^(.+?)\^"#,
+                in: result,
+                open: superscriptOpen,
+                close: superscriptClose,
+                protected: inlineExtensionProtection(in: result)
+            )
+        }
+        if options.enableQuote {
+            result = replace(
+                #""([^"\n]+)""#,
+                in: result,
+                open: quoteOpen,
+                close: quoteClose,
+                protected: inlineExtensionProtection(in: result)
+            )
+        }
+        return result
+    }
+
+    /// Code spans/blocks plus angle-bracket spans, recomputed for the current
+    /// string so sequential rewrites cannot leave stale UTF-16 offsets behind.
+    private static func inlineExtensionProtection(in text: String) -> [NSRange] {
+        var ranges = codeProtectedRanges(in: text)
+        ranges.append(contentsOf: angleSpans(in: text))
+        return ranges.sorted { $0.location < $1.location }
     }
 
     /// The ranges of single-line `<…>` spans (inline HTML tags and
@@ -568,6 +611,246 @@ public final class MarkdownParser: @unchecked Sendable {
         guard let regex = try? NSRegularExpression(pattern: #"<[^<>\n]*>"#) else { return [] }
         let ns = text as NSString
         return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map(\.range)
+    }
+
+    // MARK: - Protected code spans
+
+    private static func intersects(_ range: NSRange, _ protected: [NSRange]) -> Bool {
+        protected.contains { NSIntersectionRange($0, range).length > 0 }
+    }
+
+    /// A fenced code opener: up to three spaces, three or more backticks or
+    /// tildes (a backtick fence's info string may not contain a backtick).
+    static func fenceOpening(_ line: String) -> (character: Character, length: Int)? {
+        let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        var index = clean.startIndex
+        var spaces = 0
+        while index < clean.endIndex, clean[index] == " " {
+            spaces += 1
+            index = clean.index(after: index)
+        }
+        guard spaces <= 3, index < clean.endIndex else { return nil }
+        let character = clean[index]
+        guard character == "`" || character == "~" else { return nil }
+        var length = 0
+        var probe = index
+        while probe < clean.endIndex, clean[probe] == character {
+            length += 1
+            probe = clean.index(after: probe)
+        }
+        guard length >= 3 else { return nil }
+        if character == "`", clean[probe...].contains("`") { return nil }
+        return (character, length)
+    }
+
+    static func isFenceClose(_ line: String, character: Character, length: Int) -> Bool {
+        let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        var index = clean.startIndex
+        var spaces = 0
+        while index < clean.endIndex, clean[index] == " " {
+            spaces += 1
+            index = clean.index(after: index)
+        }
+        guard spaces <= 3 else { return false }
+        var run = 0
+        while index < clean.endIndex, clean[index] == character {
+            run += 1
+            index = clean.index(after: index)
+        }
+        guard run >= length else { return false }
+        while index < clean.endIndex {
+            guard clean[index] == " " || clean[index] == "\t" else { return false }
+            index = clean.index(after: index)
+        }
+        return true
+    }
+
+    static func isListMarkerLine(_ trimmed: String) -> Bool {
+        if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("+ ")
+            || trimmed == "-" || trimmed == "*" || trimmed == "+" {
+            return true
+        }
+        guard let first = trimmed.first, first.isNumber else { return false }
+        var index = trimmed.startIndex
+        while index < trimmed.endIndex, trimmed[index].isNumber {
+            index = trimmed.index(after: index)
+        }
+        guard index < trimmed.endIndex, trimmed[index] == "." || trimmed[index] == ")" else {
+            return false
+        }
+        let next = trimmed.index(after: index)
+        return next == trimmed.endIndex || trimmed[next] == " " || trimmed[next] == "\t"
+    }
+
+    /// UTF-16 ranges that preprocessing must never rewrite: fenced code
+    /// blocks, indented code blocks and inline code spans.
+    static func codeProtectedRanges(in text: String) -> [NSRange] {
+        let ns = text as NSString
+        let lines = text.components(separatedBy: "\n")
+        var lineStarts: [Int] = []
+        var lineEnds: [Int] = []
+        var offset = 0
+        for line in lines {
+            lineStarts.append(offset)
+            let length = (line as NSString).length
+            lineEnds.append(offset + length)
+            offset += length + 1
+        }
+
+        var fenced = [Bool](repeating: false, count: lines.count)
+        var fenceRanges: [NSRange] = []
+        var activeFence: (character: Character, length: Int, startLine: Int)?
+
+        func closeFence(at endLine: Int) {
+            guard let fence = activeFence else { return }
+            let end = min(ns.length, lineEnds[endLine] + (endLine < lines.count - 1 ? 1 : 0))
+            fenceRanges.append(NSRange(
+                location: lineStarts[fence.startLine],
+                length: max(0, end - lineStarts[fence.startLine])
+            ))
+            activeFence = nil
+        }
+
+        for (index, line) in lines.enumerated() {
+            if let fence = activeFence {
+                fenced[index] = true
+                if isFenceClose(line, character: fence.character, length: fence.length) {
+                    closeFence(at: index)
+                }
+                continue
+            }
+            if let opening = fenceOpening(line) {
+                activeFence = (opening.character, opening.length, index)
+                fenced[index] = true
+            }
+        }
+        if let fence = activeFence {
+            let end = ns.length
+            fenceRanges.append(NSRange(
+                location: lineStarts[fence.startLine],
+                length: max(0, end - lineStarts[fence.startLine])
+            ))
+        }
+
+        // Conservative indented-code detection: a 4-space/tab line is code when
+        // it does not start a list marker and either follows a blank line or
+        // continues an indented block. This keeps nested list continuations
+        // eligible for extension rewriting.
+        var indentedRanges: [NSRange] = []
+        var sawBlank = true
+        var blockStartLine: Int?
+        for (index, rawLine) in lines.enumerated() {
+            if fenced[index] {
+                if let start = blockStartLine, index > start {
+                    let endLine = index - 1
+                    let end = min(ns.length, lineEnds[endLine] + (endLine < lines.count - 1 ? 1 : 0))
+                    indentedRanges.append(NSRange(
+                        location: lineStarts[start],
+                        length: max(0, end - lineStarts[start])
+                    ))
+                }
+                blockStartLine = nil
+                sawBlank = true
+                continue
+            }
+            let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            let isIndented = rawLine.hasPrefix("    ") || rawLine.hasPrefix("\t")
+            let qualifies = !trimmed.isEmpty
+                && isIndented
+                && !isListMarkerLine(trimmed)
+                && (sawBlank || blockStartLine != nil)
+            if qualifies {
+                if blockStartLine == nil { blockStartLine = index }
+            } else {
+                if let start = blockStartLine, index > start {
+                    let endLine = index - 1
+                    let end = min(ns.length, lineEnds[endLine] + (endLine < lines.count - 1 ? 1 : 0))
+                    indentedRanges.append(NSRange(
+                        location: lineStarts[start],
+                        length: max(0, end - lineStarts[start])
+                    ))
+                }
+                blockStartLine = nil
+            }
+            sawBlank = trimmed.isEmpty
+        }
+        if let start = blockStartLine, start < lines.count {
+            let end = ns.length
+            indentedRanges.append(NSRange(
+                location: lineStarts[start],
+                length: max(0, end - lineStarts[start])
+            ))
+        }
+
+        let blocked = (fenceRanges + indentedRanges).sorted { $0.location < $1.location }
+        var ranges = blocked
+        var cursor = 0
+        for block in blocked {
+            if block.location > cursor {
+                ranges.append(contentsOf: inlineCodeRanges(
+                    in: ns,
+                    range: NSRange(location: cursor, length: block.location - cursor)
+                ))
+            }
+            cursor = max(cursor, NSMaxRange(block))
+        }
+        if cursor < ns.length {
+            ranges.append(contentsOf: inlineCodeRanges(
+                in: ns,
+                range: NSRange(location: cursor, length: ns.length - cursor)
+            ))
+        }
+        return ranges.sorted { $0.location < $1.location }
+    }
+
+    private static func inlineCodeRanges(in ns: NSString, range: NSRange) -> [NSRange] {
+        var ranges: [NSRange] = []
+        let end = min(NSMaxRange(range), ns.length)
+        var index = range.location
+        while index < end {
+            guard ns.character(at: index) == 0x60 else {
+                index += 1
+                continue
+            }
+            var openRun = 0
+            while index + openRun < end, ns.character(at: index + openRun) == 0x60 {
+                openRun += 1
+            }
+            var probe = index + openRun
+            var closeEnd: Int?
+            while probe < end {
+                if ns.character(at: probe) == 0x60 {
+                    var closeRun = 0
+                    while probe + closeRun < end, ns.character(at: probe + closeRun) == 0x60 {
+                        closeRun += 1
+                    }
+                    if closeRun == openRun {
+                        closeEnd = probe + closeRun
+                        break
+                    }
+                    probe += closeRun
+                } else {
+                    probe += 1
+                }
+            }
+            if let closeEnd {
+                ranges.append(NSRange(location: index, length: closeEnd - index))
+                index = closeEnd
+            } else {
+                index += openRun
+            }
+        }
+        return ranges
+    }
+
+    private static func isEscaped(_ ns: NSString, at location: Int) -> Bool {
+        var count = 0
+        var probe = location - 1
+        while probe >= 0, ns.character(at: probe) == 0x5C {
+            count += 1
+            probe -= 1
+        }
+        return count % 2 == 1
     }
 
     // MARK: - Preprocessing helpers
@@ -580,7 +863,7 @@ public final class MarkdownParser: @unchecked Sendable {
     ) -> String {
         var output: [String] = []
         var buffer: [String] = []
-        var fenceMarker: Character?
+        var fence: (character: Character, length: Int)?
 
         func flush() {
             guard !buffer.isEmpty else { return }
@@ -589,17 +872,16 @@ public final class MarkdownParser: @unchecked Sendable {
         }
 
         for line in body.components(separatedBy: "\n") {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if let marker = fenceMarker {
+            if let active = fence {
                 output.append(line)
-                if trimmed.hasPrefix(String(repeating: String(marker), count: 3)) {
-                    fenceMarker = nil
+                if isFenceClose(line, character: active.character, length: active.length) {
+                    fence = nil
                 }
                 continue
             }
-            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+            if let opening = fenceOpening(line) {
                 flush()
-                fenceMarker = trimmed.first
+                fence = opening
                 output.append(line)
                 continue
             }
@@ -611,7 +893,10 @@ public final class MarkdownParser: @unchecked Sendable {
 
     /// Escapes `*`/`_` that sit between word characters so swift-markdown does
     /// not treat them as emphasis (the intra-word emphasis toggle).
-    static func escapeIntraWordEmphasis(in text: String) -> String {
+    static func escapeIntraWordEmphasis(
+        in text: String,
+        protected: [NSRange] = []
+    ) -> String {
         guard let regex = try? NSRegularExpression(pattern: #"(?<=\w)([*_])(?=\w)"#) else {
             return text
         }
@@ -619,6 +904,7 @@ public final class MarkdownParser: @unchecked Sendable {
         var result = ""
         var cursor = 0
         for match in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            guard !intersects(match.range, protected) else { continue }
             result += ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
             result += "\\" + ns.substring(with: match.range)
             cursor = NSMaxRange(match.range)
@@ -716,7 +1002,7 @@ public final class MarkdownParser: @unchecked Sendable {
         let delimiters = Self.mathDelimiters(enableMath: enableMath, enableInlineDollar: enableInlineDollar)
         var output: [String] = []
         var map: [Int] = []
-        var fenceMarker: Character?
+        var activeFence: (character: Character, length: Int)?
         var lineIndex = 0
         /// Text after a closer that lives on an already-consumed source line.
         var remainder: (text: String, source: Int)?
@@ -742,16 +1028,16 @@ public final class MarkdownParser: @unchecked Sendable {
             }
 
             let trimmed = current.trimmingCharacters(in: .whitespaces)
-            if !isRemainder, let marker = fenceMarker {
+            if !isRemainder, let fence = activeFence {
                 emit(current, source: source)
-                if trimmed.hasPrefix(String(repeating: String(marker), count: 3)) {
-                    fenceMarker = nil
+                if Self.isFenceClose(current, character: fence.character, length: fence.length) {
+                    activeFence = nil
                 }
                 continue
             }
-            if !isRemainder, trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+            if !isRemainder, let opening = Self.fenceOpening(current) {
                 emit(current, source: source)
-                fenceMarker = trimmed.first
+                activeFence = opening
                 continue
             }
             if trimmed.hasPrefix("|") {
@@ -994,13 +1280,14 @@ public final class MarkdownParser: @unchecked Sendable {
     /// Wraps bare `http(s)://…` URLs in angle brackets so swift-markdown's
     /// built-in autolink recognizes them. URLs already inside a link/image
     /// destination or an existing autolink are left alone.
-    static func applyAutolinks(to text: String) -> String {
+    static func applyAutolinks(to text: String, protected: [NSRange] = []) -> String {
         let pattern = #"(?<![\w\(<"'])(https?://[^\s<>\(\)\[\]"']+)"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
         let ns = text as NSString
         var result = ""
         var cursor = 0
         for match in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            guard !intersects(match.range, protected) else { continue }
             var url = ns.substring(with: match.range)
             // Don't swallow trailing sentence punctuation.
             while let last = url.last, ".,;:!?".contains(last) {
@@ -1064,7 +1351,8 @@ extension TOCItem {
                     items.append(TOCItem(level: level, text: text))
                 case .blockQuote(let children):
                     walk(children)
-                case .unorderedList(let listItems), .orderedList(let listItems), .taskList(let listItems):
+                case .unorderedList(let listItems), .orderedList(let listItems),
+                     .taskList(let listItems), .orderedTaskList(let listItems):
                     for item in listItems {
                         walk(item.children)
                     }

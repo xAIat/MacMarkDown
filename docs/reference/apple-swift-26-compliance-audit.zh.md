@@ -3,7 +3,7 @@
 **项目**：MacMarkDown  
 **Swift 版本**：6.4  
 **目标平台**：macOS 26  
-**审计日期**：2026-09-15  
+**审计日期**：2026-09-15（2026-12-18 复核）  
 **审计人员**：MacMarkDown 核心团队  
 
 ---
@@ -174,22 +174,26 @@ public final class RenderService: @unchecked Sendable {
 
 | # | 检查项 | 状态 | 备注 |
 |---|--------|------|------|
-| ST-01 | 所有单元测试套件都基于 XCTest 并使用有类型的断言 | ✅ 通过 | `MacMarkDown/Tests` 下共 29 个测试文件 |
+| ST-01 | 所有单元测试套件都基于 XCTest 并使用有类型的断言 | ✅ 通过 | `MacMarkDown/Tests` 下共 36 个测试文件（49 个套件、542 个测试） |
 | ST-02 | 涉及 UI 与状态的套件由 `@MainActor` 隔离 | ✅ 通过 | 例如 `MarkdownTextViewTests`、`AttributedRendererTests`、`ScrollSyncServiceTests`、`FindControllerTests` |
 | ST-03 | 每个测试都构建全新夹具并完成清理 | ✅ 通过 | 偏好设置套件使用独立的 `UserDefaults` suite；共享存储与队列在用例之间复位 |
 | ST-04 | 依赖环境的测试跳过而不是失败 | ✅ 通过 | 用 `XCTSkip` 处理缺失字体与无窗口服务器的环境（`FontResolverTests`、`AttributedRendererTests`、`MarkdownTextViewTests`） |
 | ST-05 | 解析器与编辑器的覆盖包含边界情况 | ✅ 通过 | `MarkdownParserTests`、`FrontMatterTests`、`SyntaxHighlighterTests`、`EditorSmartEditingTests` |
 | ST-06 | 同步滚动映射在正反两个方向都有覆盖 | ✅ 通过 | `ScrollSyncServiceTests`（正向映射、钳制、无锚点回退）与 `ScrollSyncCoordinatorTests` |
 | ST-07 | 数据安全路径有测试覆盖 | ✅ 通过 | `MarkdownDocumentAutosaveTests`、`DocumentSessionTests`、`UnsavedChangesGuardTests`、`DocumentOpenQueueTests` |
+| ST-08 | 性能与配置校验具备可重复测试 | ✅ 通过 | `PerformanceTests`（`XCTest.measure`，可用 `scripts/benchmark.sh` 单独运行）、`UpdateConfigurationTests` |
+| ST-09 | 无障碍标注与本地化完整性有审计覆盖 | ✅ 通过 | `AccessibilityAuditTests`（源码级 VoiceOver 标注与 zh-Hans/zh-Hant 覆盖校验） |
 
 ### 6.2 覆盖范围对照表
 
 | 领域 | 测试套件 |
 |------|----------|
-| 解析 | `MarkdownParserTests`、`FrontMatterTests`、`StringExtensionsTests` |
+| 解析 | `MarkdownParserTests`、`MarkdownParserAnchorAndMathTests`、`MarkdownParserCodeProtectionTests`、`FrontMatterTests`、`DocumentOutlineTests`、`MarkdownIncrementalParserTests`、`StringExtensionsTests` |
 | 预览渲染 | `AttributedRendererTests`、`InlineStyleRenderingTests`、`PreviewRenderingTests`、`PreviewSupportTests`、`TablePreviewHTMLTests`、`MathPreviewHTMLTests` |
 | 编辑器 | `MarkdownTextViewTests`、`MarkdownTextViewHostTests`、`MarkdownTextViewStandardEditingTests`、`MarkdownEditorCoordinatorTests`、`EditorFormattingTests`、`EditorOperationsTests`、`EditorSmartEditingTests`、`SyntaxHighlighterTests`、`FindControllerTests` |
-| 文档与数据安全 | `MarkdownDocumentAutosaveTests`、`DocumentSessionTests`、`DocumentOpenQueueTests`、`RecentDocumentsStoreTests`、`UnsavedChangesGuardTests`、`ScriptableDocumentTests` |
+| 文档与数据安全 | `MarkdownDocumentAutosaveTests`、`DocumentSessionTests`、`DocumentSessionRoutingTests`、`DocumentOpenQueueTests`、`DocumentOpenQueueTakeFirstTests`、`RecentDocumentsStoreTests`、`UnsavedChangesGuardTests`、`UnsavedChangesGuardMultiDocumentTests`、`ScriptableDocumentTests` |
+| 导出、插件与应用集成 | `ExportServiceTests`、`ExportHardeningTests`、`HTMLExportEnhancementTests`、`PlugInManagerTests`、`UpdateConfigurationTests`、`AppURLSchemeTests` |
+| 性能与审计 | `PerformanceTests`、`AccessibilityAuditTests` |
 | 同步滚动 | `ScrollSyncServiceTests`、`ScrollSyncCoordinatorTests` |
 | 主题与偏好设置 | `EditorThemeStyleFileTests`、`PreferencesTests`、`FontResolverTests` |
 
@@ -258,7 +262,7 @@ public final class RenderService: @unchecked Sendable {
 |---|------|--------|--------|------|
 | AI-01 | 为每个 `nonisolated(unsafe)` 成员补充理由注释 | 低 | 核心团队 | Sprint 2 |
 | AI-02 | 用结构化并发与 `sending` 值将文档读写移出主 actor | 中 | 核心团队 | Sprint 3 |
-| AI-03 | 为 `MarkdownParser`、`MarkdownTextView` 视口布局与 `MarkdownSyntaxHighlighter` 建立性能基线 | 中 | 核心团队 | Sprint 3 |
+| AI-03 | 为 `MarkdownParser`、`MarkdownTextView` 视口布局与 `MarkdownSyntaxHighlighter` 建立性能基线 | ✅ 已完成 | 核心团队 | `PerformanceTests` + `scripts/benchmark.sh` 覆盖解析、增量解析、高亮、滚动同步、查找、大纲查表与属性化渲染 |
 | AI-04 | 为 `PreviewWebBlockView` 补充布局测试，并将 WebKit 的使用范围限制在表格/数学块 | 中 | 核心团队 | Sprint 3 |
 | AI-05 | 添加 CI 检查，将新的严格并发诊断视为失败 | 低 | 核心团队 | Sprint 4 |
 
@@ -274,4 +278,4 @@ public final class RenderService: @unchecked Sendable {
 
 *本审计是一份动态文档，将随开发迭代的推进持续更新。*
 
-*最后更新：2026-09-15*
+*最后更新：2026-12-19*

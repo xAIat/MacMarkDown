@@ -60,17 +60,17 @@ public final class ScrollSyncService {
         else { return 0 }
 
         let fromMax = editorContentHeight - editorVisibleHeight
-        let toMax = previewContentHeight - previewVisibleHeight
         let clamped = min(max(0, editorY), fromMax)
         let count = Swift.min(editorAnchors.count, previewAnchors.count)
-        let result = map(clamped,
-                         from: Array(editorAnchors.prefix(count)),
-                         fromContentHeight: editorContentHeight,
-                         fromVisibleHeight: editorVisibleHeight,
-                         to: Array(previewAnchors.prefix(count)),
-                         toContentHeight: previewContentHeight,
-                         toVisibleHeight: previewVisibleHeight)
-        return min(max(0, result), toMax)
+        return map(
+            clamped,
+            from: editorAnchors, fromCount: count,
+            fromContentHeight: editorContentHeight,
+            fromVisibleHeight: editorVisibleHeight,
+            to: previewAnchors, toCount: count,
+            toContentHeight: previewContentHeight,
+            toVisibleHeight: previewVisibleHeight
+        )
     }
 
     // MARK: - Preview → editor (exact inverse via bisection)
@@ -96,16 +96,23 @@ public final class ScrollSyncService {
         let editorMax = max(0, editorContentHeight - editorVisibleHeight)
         guard editorMax > 0 else { return 0 }
 
+        // The bisection runs 32 times; resolve the anchor pairing and counts
+        // once and call the allocation-free mapper directly instead of going
+        // through `previewOffset` (which re-validates and slices both arrays on
+        // every probe).
+        let count = Swift.min(editorAnchors.count, previewAnchors.count)
         var lo: CGFloat = 0
         var hi: CGFloat = editorMax
         for _ in 0..<32 {
             let mid = (lo + hi) / 2
-            let mapped = previewOffset(
-                forEditorOffset: mid,
-                editorContentHeight: editorContentHeight,
-                editorVisibleHeight: editorVisibleHeight,
-                previewContentHeight: previewContentHeight,
-                previewVisibleHeight: previewVisibleHeight
+            let mapped = map(
+                mid,
+                from: editorAnchors, fromCount: count,
+                fromContentHeight: editorContentHeight,
+                fromVisibleHeight: editorVisibleHeight,
+                to: previewAnchors, toCount: count,
+                toContentHeight: previewContentHeight,
+                toVisibleHeight: previewVisibleHeight
             )
             if mapped < target {
                 lo = mid
@@ -131,11 +138,16 @@ public final class ScrollSyncService {
     ///   nodes; the same brackets in the "to" pane are used for interpolation.
     /// - If there is no node after the current position, interpolate to the
     ///   true end of the document.
+    ///
+    /// `fromCount`/`toCount` are the common anchor prefix length; the arrays
+    /// are indexed in place so a scroll tick does not allocate prefix copies.
     private func map(_ currentOffset: CGFloat,
                      from fromAnchors: [CGFloat],
+                     fromCount: Int,
                      fromContentHeight: CGFloat,
                      fromVisibleHeight: CGFloat,
                      to toAnchors: [CGFloat],
+                     toCount: Int,
                      toContentHeight: CGFloat,
                      toVisibleHeight: CGFloat) -> CGFloat {
         let fromMax = max(0, fromContentHeight - fromVisibleHeight)
@@ -149,22 +161,26 @@ public final class ScrollSyncService {
 
         // Find the closest reference node before the current position and the
         // first one after it (skipping any within the last visible screen, so
-        // the final stretch interpolates to the end of the document).
+        // the final stretch interpolates to the end of the document). `hasUpper`
+        // tracks whether an upper bracket was found instead of treating a real
+        // anchor Y of 0 as absent.
         var relativeIndex = -1
         var minY: CGFloat = 0
         var maxY: CGFloat = 0
-        for anchor in fromAnchors {
-            let anchorY = anchor - adjustmentForScroll
+        var hasUpper = false
+        for index in 0..<fromCount {
+            let anchorY = fromAnchors[index] - adjustmentForScroll
             if anchorY < currentOffset {
                 relativeIndex += 1
                 minY = anchorY
-            } else if maxY == 0 && anchorY < fromMax {
+            } else if !hasUpper && anchorY < fromMax {
                 maxY = anchorY
+                hasUpper = true
             }
         }
 
         var interpolateToEndOfDocument = false
-        if maxY == 0 {
+        if !hasUpper {
             maxY = fromMax + adjustmentForScroll
             interpolateToEndOfDocument = true
         }
@@ -174,13 +190,14 @@ public final class ScrollSyncService {
 
         var topY: CGFloat = 0
         var bottomY = toMax
-        if relativeIndex >= 0, toAnchors.count > relativeIndex {
+        if relativeIndex >= 0, relativeIndex < toCount {
             topY = floor(toAnchors[relativeIndex]) - adjustmentForScroll
         }
-        if !interpolateToEndOfDocument, toAnchors.count > relativeIndex + 1 {
+        if !interpolateToEndOfDocument, relativeIndex + 1 < toCount {
             bottomY = ceil(toAnchors[relativeIndex + 1]) - adjustmentForScroll
         }
 
-        return topY + (bottomY - topY) * ratioBetween
+        let result = topY + (bottomY - topY) * ratioBetween
+        return min(max(0, result), toMax)
     }
 }

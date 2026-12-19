@@ -5,6 +5,12 @@
 set -euo pipefail
 
 CONFIGURATION="${1:-debug}"
+REGENERATE=false
+for arg in "$@"; do
+    case "$arg" in
+        --regen) REGENERATE=true ;;
+    esac
+done
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DERIVED_DATA="$PROJECT_DIR/.derived"
 LOG="$DERIVED_DATA/build.log"
@@ -30,11 +36,23 @@ XCODE_VERSION_FULL=$(xcodebuild -version 2>&1)
 XCODE_VERSION=$(printf '%s\n' "$XCODE_VERSION_FULL" | sed -n '1p')
 echo "  Xcode: $XCODE_VERSION"
 
-if command -v xcodegen &> /dev/null; then
-    echo "  Regenerating project from project.yml..."
-    (cd "$PROJECT_DIR" && xcodegen generate > /dev/null)
+if [ "$REGENERATE" = true ] || [ ! -d "$PROJECT_DIR/MacMarkDown.xcodeproj" ]; then
+    if command -v xcodegen &> /dev/null; then
+        echo "  Regenerating project from project.yml..."
+        (cd "$PROJECT_DIR" && xcodegen generate > /dev/null)
+    else
+        echo "  ERROR: xcodegen not found; cannot regenerate MacMarkDown.xcodeproj"
+        exit 1
+    fi
 else
-    echo "  WARNING: xcodegen not found; using committed MacMarkDown.xcodeproj"
+    echo "  Using committed MacMarkDown.xcodeproj (pass --regen to regenerate)"
+fi
+
+SIGN_ARGS=()
+if [ -n "${DEVELOPMENT_TEAM:-}" ]; then
+    SIGN_ARGS+=("DEVELOPMENT_TEAM=$DEVELOPMENT_TEAM")
+else
+    SIGN_ARGS+=("CODE_SIGNING_ALLOWED=NO" "CODE_SIGN_IDENTITY=" "CODE_SIGNING_REQUIRED=NO")
 fi
 
 # Resolve packages
@@ -50,7 +68,8 @@ echo ""
 echo "[3/4] Building project..."
 mkdir -p "$DERIVED_DATA"
 if xcodebuild -project MacMarkDown.xcodeproj -scheme MacMarkDown \
-    -configuration "$OFFICIAL_CONFIG" -derivedDataPath "$DERIVED_DATA" build \
+    -configuration "$OFFICIAL_CONFIG" -derivedDataPath "$DERIVED_DATA" \
+    ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} build \
     > "$LOG" 2>&1; then
     grep -E "warning:|error:" "$LOG" | grep -v "AppIntents.framework" | head -20 || true
     echo "  Build completed successfully"

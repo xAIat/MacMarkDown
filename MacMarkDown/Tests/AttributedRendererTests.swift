@@ -1215,4 +1215,102 @@ final class AttributedRendererTests: XCTestCase {
             (host.string as NSString).substring(with: NSRange(location: 0, length: 6))
         )
     }
+
+    // MARK: - Code presentation options
+
+    @MainActor
+    func testCodeBlockHonorsAccessoryLineNumbersAndPalette() throws {
+        let code = "let x = 1\nlet y = 2"
+        let rendered = AttributedRenderer(
+            theme: .clearness,
+            zoom: 1,
+            lineNumbers: true,
+            codeBlockAccessory: 1,
+            highlightingThemeName: "Monokai"
+        ).render([.codeBlock(language: "swift", code: code)])
+        let text = rendered.attributed.string
+        XCTAssertTrue(text.contains("swift\n"), "language accessory must be shown")
+        XCTAssertTrue(text.contains("1 │ let x = 1"), text)
+        XCTAssertTrue(text.contains("2 │ let y = 2"), text)
+
+        let ns = text as NSString
+        let keywordRange = ns.range(of: "let")
+        XCTAssertNotEqual(keywordRange.location, NSNotFound)
+        let keywordColor = rendered.attributed.attribute(
+            .foregroundColor, at: keywordRange.location, effectiveRange: nil
+        ) as? NSColor
+        let palette = CodeHighlightTheme.palette(
+            named: "Monokai",
+            fallback: CodeHighlightTheme.Palette(
+                keyword: .black, string: .black, comment: .black, number: .black
+            )
+        )
+        XCTAssertEqual(keywordColor, NSColor(palette.keyword))
+    }
+
+    @MainActor
+    func testCodeHighlightingDisabledUsesPlainTextColor() throws {
+        let rendered = AttributedRenderer(
+            theme: .clearness,
+            highlightsCode: false,
+            lineNumbers: false,
+            codeBlockAccessory: 0
+        ).render([.codeBlock(language: "swift", code: "let x = 1")])
+        let ns = rendered.attributed.string as NSString
+        XCTAssertFalse(rendered.attributed.string.contains("swift\n"))
+        let keywordRange = ns.range(of: "let")
+        let color = rendered.attributed.attribute(
+            .foregroundColor, at: keywordRange.location, effectiveRange: nil
+        ) as? NSColor
+        XCTAssertEqual(color, NSColor(Theme.clearness.codeTextColor))
+    }
+
+    // MARK: - Diagram blocks
+
+    @MainActor
+    func testDiagramFencesStayCodeUntilEnabled() throws {
+        let element = MarkdownElement.codeBlock(language: "mermaid", code: "graph TD; A-->B;")
+        let disabled = AttributedRenderer(theme: .clearness).render([element])
+        XCTAssertTrue(disabled.diagramBlocks.isEmpty)
+        XCTAssertTrue(disabled.attributed.string.contains("graph TD; A-->B;"))
+
+        let enabled = AttributedRenderer(theme: .clearness, rendersMermaid: true).render([element])
+        XCTAssertEqual(enabled.diagramBlocks.count, 1)
+        let block = try XCTUnwrap(enabled.diagramBlocks.first)
+        XCTAssertEqual(block.kind, .mermaid)
+        XCTAssertTrue(block.attachment is DiagramPreviewHTML.Attachment)
+        XCTAssertEqual(
+            (block.attachment as? DiagramPreviewHTML.Attachment)?.plainText,
+            "```mermaid\ngraph TD; A-->B;\n```"
+        )
+    }
+
+    @MainActor
+    func testGraphvizDiagramRespectsPreferenceAndMeasuredHeight() throws {
+        let element = MarkdownElement.codeBlock(language: "dot", code: "digraph { a -> b }")
+        let off = AttributedRenderer(theme: .clearness).render([element])
+        XCTAssertTrue(off.diagramBlocks.isEmpty)
+
+        let rendered = AttributedRenderer(
+            theme: .clearness,
+            tableHeights: [[0]: 210],
+            rendersGraphviz: true
+        ).render([element])
+        let block = try XCTUnwrap(rendered.diagramBlocks.first)
+        XCTAssertEqual(block.kind, .graphviz)
+        XCTAssertEqual(block.attachment.bounds.height, 210)
+    }
+
+    @MainActor
+    func testRelativeLinkAttributeResolvesAgainstBaseURL() throws {
+        let base = URL(fileURLWithPath: "/tmp/docs", isDirectory: true)
+        let rendered = AttributedRenderer(theme: .clearness, baseURL: base).render([
+            .paragraph([.link(url: "other.md", children: [.text("other")])])
+        ])
+        let ns = rendered.attributed.string as NSString
+        let range = ns.range(of: "other")
+        let url = rendered.attributed.attribute(.link, at: range.location, effectiveRange: nil) as? URL
+        XCTAssertEqual(url?.path, "/tmp/docs/other.md")
+    }
+
 }

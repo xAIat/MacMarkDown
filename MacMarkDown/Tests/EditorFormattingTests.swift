@@ -114,4 +114,62 @@ final class EditorFormattingTests: XCTestCase {
     func testInvalidSelectionReturnsNil() {
         XCTAssertNil(apply(.strong, text: "x", selection: NSRange(location: 99, length: 0)))
     }
+
+    func testUnorderedListTogglesOffAnyBulletMarker() {
+        let result = apply(.unorderedList, text: "- item", selection: NSRange(location: 0, length: 0))
+        XCTAssertEqual(result?.text, "item")
+        let plus = EditorFormatting.apply(
+            .unorderedList,
+            to: "+ item",
+            selection: NSRange(location: 0, length: 0),
+            listMarker: "* "
+        )
+        XCTAssertEqual(plus?.text, "item")
+    }
+
+    func testOrderedListTogglesOff() {
+        let result = apply(.orderedList, text: "12. item", selection: NSRange(location: 0, length: 0))
+        XCTAssertEqual(result?.text, "item")
+    }
+
+    func testHeadingOnCaretAtEndOfFirstLineAndEmptyLine() {
+        let endOfLine = apply(.h2, text: "one\ntwo", selection: NSRange(location: 3, length: 0))
+        XCTAssertEqual(endOfLine?.text, "## one\ntwo")
+        let emptyLine = apply(.h1, text: "one\n\ntwo", selection: NSRange(location: 4, length: 0))
+        XCTAssertEqual(emptyLine?.text, "one\n# \ntwo")
+    }
+
+
+    func testTaskListTogglesOnAndOff() {
+        let added = apply(.taskList, text: "item", selection: NSRange(location: 0, length: 0))
+        XCTAssertEqual(added?.text, "- [ ] item")
+        XCTAssertEqual(added?.selection, NSRange(location: 6, length: 0))
+
+        let removedChecked = apply(.taskList, text: "- [x] item", selection: NSRange(location: 0, length: 0))
+        XCTAssertEqual(removedChecked?.text, "item")
+        let removedUnchecked = apply(.taskList, text: "* [ ] item", selection: NSRange(location: 0, length: 0))
+        XCTAssertEqual(removedUnchecked?.text, "item")
+    }
+
+    func testHorizontalRuleInsertsPaddedRule() {
+        let atEnd = apply(.horizontalRule, text: "hello", selection: NSRange(location: 5, length: 0))
+        XCTAssertEqual(atEnd?.text, "hello\n\n---\n")
+        XCTAssertEqual(atEnd?.selection, NSRange(location: 11, length: 0))
+
+        let empty = apply(.horizontalRule, text: "", selection: NSRange(location: 0, length: 0))
+        XCTAssertEqual(empty?.text, "---\n")
+        XCTAssertEqual(empty?.selection, NSRange(location: 4, length: 0))
+
+        let atStart = apply(.horizontalRule, text: "hello", selection: NSRange(location: 0, length: 0))
+        XCTAssertEqual(atStart?.text, "---\n\nhello")
+        XCTAssertEqual(atStart?.selection, NSRange(location: 5, length: 0))
+
+        let onBlankLine = apply(
+            .horizontalRule,
+            text: "above\n\nbelow",
+            selection: NSRange(location: 6, length: 0)
+        )
+        XCTAssertEqual(onBlankLine?.text, "above\n\n---\n\nbelow")
+        XCTAssertEqual(onBlankLine?.selection, NSRange(location: 11, length: 0))
+    }
 }

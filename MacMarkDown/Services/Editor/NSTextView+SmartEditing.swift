@@ -8,7 +8,7 @@ import AppKit
 fileprivate enum SmartEditingTables {
     struct Regexes {
         static let listLineHead = try! NSRegularExpression(
-            pattern: #"^(\s*)((?:(?:\*|\+|-|)\s+)?)((?:\d+\.\s+)?)(\S)?"#
+            pattern: #"^([ \t]*)(?:([*+-])|([0-9]+)\.)([ \t]+)(?:((?:\[[ xX]\]))([ \t]+))?(\S)?"#
         )
         static let blockquoteLine = try! NSRegularExpression(
             pattern: #"^((?:\> ?)+).*$"#
@@ -47,8 +47,11 @@ fileprivate enum SmartEditingTables {
     ]
 
     static var whitespaceSet: NSCharacterSet { CharacterSet.whitespaces as NSCharacterSet }
+    /// Auto-pairing only triggers at whitespace boundaries (including the
+    /// start/end of the document); punctuation is not a boundary, so typing
+    /// `(` before `)` or after a period does not insert an unwanted pair.
     static var boundarySet: NSCharacterSet {
-        CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters) as NSCharacterSet
+        CharacterSet.whitespacesAndNewlines as NSCharacterSet
     }
 
     static func isWhitespace(_ character: unichar) -> Bool {
@@ -57,6 +60,45 @@ fileprivate enum SmartEditingTables {
 
     static func isBoundary(_ character: unichar) -> Bool {
         boundarySet.characterIsMember(character)
+    }
+
+    /// Characters that open a pair (brackets and quotes).
+    static let openingCharacters: [unichar] = matchingCharacterPairs.map { $0.0 }
+    /// Characters that close a pair.
+    static let closingCharacters: [unichar] = matchingCharacterPairs.map { $0.1 }
+
+    static func isOpening(_ character: unichar) -> Bool {
+        openingCharacters.contains(character)
+    }
+
+    static func isClosing(_ character: unichar) -> Bool {
+        closingCharacters.contains(character)
+    }
+
+    /// Whether typing `open` at a caret between `previous` and `next` should
+    /// insert the matching pair. Opening is allowed after whitespace, at the
+    /// start of the document, or after another opening character, and before
+    /// whitespace, the end of the document, or opening punctuation — never
+    /// right before an existing closing character (which would nest the pair
+    /// around the cursor) or directly after a period/letter. Self-matching
+    /// quotes are stricter: both sides must be whitespace boundaries.
+    static func canAutoPair(
+        open: unichar,
+        close: unichar,
+        previous: unichar,
+        next: unichar
+    ) -> Bool {
+        let previousIsBoundary = isBoundary(previous)
+        let previousAllowsOpening = previousIsBoundary || isOpening(previous)
+        let nextIsPunctuation = CharacterSet.punctuationCharacters.contains(
+            UnicodeScalar(next)!
+        )
+        let nextAllowsClosing = isBoundary(next)
+            || (nextIsPunctuation && !isClosing(next))
+        if open == close {
+            return previousIsBoundary && nextAllowsClosing
+        }
+        return previousAllowsOpening && nextAllowsClosing
     }
 
     /// Index of the newline before `location`, or `-1` when none exists.
@@ -112,9 +154,10 @@ extension EditorTextViewHost {
         for pair in SmartEditingTables.matchingCharacterPairs {
             let (open, close) = pair
 
-            // Auto-open: type `(` when surrounded by boundary characters.
-            if SmartEditingTables.isBoundary(next) && c == open
-                && (SmartEditingTables.isBoundary(previous) || open != close) {
+            // Auto-open: type `(` at a valid opening boundary.
+            if c == open && SmartEditingTables.canAutoPair(
+                open: open, close: close, previous: previous, next: next
+            ) {
                 var completion = String(Character(UnicodeScalar(open)!))
                     + String(Character(UnicodeScalar(close)!))
                 if isAutomaticQuoteSubstitutionEnabled {
@@ -163,7 +206,9 @@ extension EditorTextViewHost {
         let suffixString = String(Character(UnicodeScalar(suffix)!))
         let content = (string as NSString).substring(with: range)
         let replacement = prefixString + content + suffixString
-        _ = shouldChangeText(in: range, replacementString: replacement)
+        // `replaceCharacters` performs the host's should-change check; calling
+        // `shouldChangeText` here too would notify the delegate twice (and
+        // re-enter while the caller is already inside `shouldChangeText`).
         replaceCharacters(in: range, with: replacement)
         setSelectedRange(NSRange(location: range.location + 1, length: range.length))
     }
@@ -177,7 +222,6 @@ extension EditorTextViewHost {
         let back = content.character(at: location)
         for pair in SmartEditingTables.matchingCharacterPairs where front == pair.0 && back == pair.1 {
             let range = NSRange(location: location - 1, length: 2)
-            _ = shouldChangeText(in: range, replacementString: "")
             replaceCharacters(in: range, with: "")
             return true
         }
@@ -217,7 +261,6 @@ extension EditorTextViewHost {
         if whitespaceCount < offset { offset = whitespaceCount }
 
         let range = NSRange(location: location - offset, length: offset)
-        _ = shouldChangeText(in: range, replacementString: "")
         replaceCharacters(in: range, with: "")
         return true
     }
@@ -253,7 +296,6 @@ extension EditorTextViewHost {
         let newLower = newRange.lowerBound.utf16Offset(in: newText)
         let newUpper = newRange.upperBound.utf16Offset(in: newText)
 
-        _ = shouldChangeText(in: NSRange(location: 0, length: ns.length), replacementString: newText)
         replaceCharacters(in: NSRange(location: 0, length: ns.length), with: newText)
         setSelectedRange(NSRange(location: newLower, length: max(0, newUpper - newLower)))
     }
@@ -261,7 +303,8 @@ extension EditorTextViewHost {
     // MARK: - Return-key list / blockquote / indent continuation
 
     /// Pressing Return in a list item continues the marker (or exits the list
-    /// when the item is empty). `autoIncrement` renumbers ordered lists.
+    /// when the item is empty). `autoIncrement` renumbers ordered lists, and
+    /// task-list items continue with an unchecked `[ ] ` box.
     func completeNextListItem(autoIncrement: Bool) -> Bool {
         let selection = selectedRange()
         let location = selection.location
@@ -282,58 +325,57 @@ extension EditorTextViewHost {
               )
         else { return false }
 
-        let isUnordered = result.range(at: 2).length != 0
-        let isOrdered = result.range(at: 3).length != 0
-        let previousLineEmpty = result.range(at: 4).length == 0
+        let indent = lineNS.substring(with: result.range(at: 1))
+        let unorderedMarker = result.range(at: 2).location != NSNotFound
+            ? lineNS.substring(with: result.range(at: 2)) : nil
+        let orderedDigits = result.range(at: 3).location != NSNotFound
+            ? lineNS.substring(with: result.range(at: 3)) : nil
+        let checkbox = result.range(at: 5).location != NSNotFound
+            ? lineNS.substring(with: result.range(at: 5)) : nil
+        let hasContent = result.range(at: 7).location != NSNotFound
 
-        var marker: String?
-        if previousLineEmpty {
-            var replaceRange = isUnordered ? result.range(at: 2) : result.range(at: 3)
-            if replaceRange.length > 0 {
-                replaceRange.location += lineStart
-                _ = shouldChangeText(in: replaceRange, replacementString: "")
-                replaceCharacters(in: replaceRange, with: "")
+        // An empty item ends the list: remove its marker (and task checkbox)
+        // and insert a blank line.
+        if !hasContent {
+            let indentLength = (indent as NSString).length
+            let removeStart = lineStart + indentLength
+            let removeLength = max(0, location - removeStart)
+            if removeLength > 0 {
+                let removeRange = NSRange(location: removeStart, length: removeLength)
+                replaceCharacters(in: removeRange, with: "")
+                setSelectedRange(NSRange(location: removeStart, length: 0))
             }
-            marker = ""
-        } else if isUnordered {
-            var range = result.range(at: 2)
-            range.length -= 1 // exclude trailing space
-            marker = lineNS.substring(with: range)
-        } else if isOrdered {
-            var range = result.range(at: 3)
-            range.length -= 1 // exclude trailing space
-            let captured = lineNS.substring(with: range)
-            let digits = captured.prefix(while: { $0.isNumber })
-            let number = (Int(digits) ?? 0) + (autoIncrement ? 1 : 0)
-            marker = "\(number)."
+            insertNewline(nil)
+            return true
         }
-        guard let marker else { return false }
+
+        let marker: String
+        if let unorderedMarker {
+            marker = unorderedMarker
+        } else if let orderedDigits {
+            let number = (Int(orderedDigits) ?? 0) + (autoIncrement ? 1 : 0)
+            marker = "\(number)."
+        } else {
+            return false
+        }
+
+        var insertion = indent + marker + " "
+        if checkbox != nil {
+            // Continue task lists with a fresh, unchecked task.
+            insertion += "[ ] "
+        }
 
         insertNewline(nil)
-        let nextLocation = location + 1
 
-        let indent = lineNS.substring(with: result.range(at: 1))
-        let contentLength = content.length
-
-        // The next line already carries exactly this marker → accept (dedup).
-        let markerNS = marker as NSString
-        let markerRange = NSRange(location: nextLocation, length: markerNS.length)
-        if contentLength > nextLocation + markerNS.length,
-           content.substring(with: markerRange) == marker {
-            insertText(indent, replacementRange: selectedRange())
+        // Inspect the *updated* string: the newline split the line, so the
+        // remainder (or the following line) now starts at the caret.
+        let updated = string as NSString
+        let caret = selectedRange().location
+        let insertionLength = (insertion as NSString).length
+        if caret + insertionLength <= updated.length,
+           updated.substring(with: NSRange(location: caret, length: insertionLength)) == insertion {
             return true
         }
-
-        // …or the indent + marker together.
-        let prefixed = indent + marker
-        let prefixedNS = prefixed as NSString
-        let prefixedRange = NSRange(location: nextLocation, length: prefixedNS.length)
-        if contentLength > nextLocation + prefixedNS.length,
-           content.substring(with: prefixedRange) == prefixed {
-            return true
-        }
-
-        let insertion = marker.isEmpty ? prefixed : prefixed + " "
         insertText(insertion, replacementRange: selectedRange())
         return true
     }
@@ -361,10 +403,12 @@ extension EditorTextViewHost {
 
         let markersRange = result.range(at: 1)
         let markers = (line as NSString).substring(with: markersRange)
-        let nextLineStart = location + 1
-        if contentLength > nextLineStart + markersRange.length {
-            let nextMarkers = content.substring(with: NSRange(location: nextLineStart, length: markersRange.length))
-            if nextMarkers == markers { return true }
+        let updated = string as NSString
+        let caret = selectedRange().location
+        let markersLength = (markers as NSString).length
+        if caret + markersLength <= updated.length,
+           updated.substring(with: NSRange(location: caret, length: markersLength)) == markers {
+            return true
         }
         insertText(markers, replacementRange: selectedRange())
         return true

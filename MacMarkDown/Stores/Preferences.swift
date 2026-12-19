@@ -11,6 +11,10 @@ import Observation
 @Observable
 public final class Preferences {
 
+    /// Process-wide preferences used by the app and its default document.
+    /// Tests construct isolated instances with their own `UserDefaults` suite.
+    public static let shared = Preferences()
+
     private let defaults: UserDefaults
 
     // MARK: - General
@@ -59,6 +63,14 @@ public final class Preferences {
     }
     public var extensionSuperscript: Bool {
         didSet { write(extensionSuperscript, .extensionSuperscript) }
+    }
+    /// Renders `- [x]` checkbox items as task lists.
+    public var extensionTaskList: Bool {
+        didSet { write(extensionTaskList, .extensionTaskList) }
+    }
+    /// Strips YAML front matter from the body and renders it as a table.
+    public var extensionFrontMatter: Bool {
+        didSet { write(extensionFrontMatter, .extensionFrontMatter) }
     }
     public var markdownManualRender: Bool {
         didSet { write(markdownManualRender, .manualRender) }
@@ -165,11 +177,15 @@ public final class Preferences {
     public var htmlTemplateName: String {
         didSet { defaults.set(htmlTemplateName, forKey: Keys.htmlTemplateName) }
     }
+    /// Legacy name kept for callers; front matter is a Markdown extension.
     public var htmlDetectFrontMatter: Bool {
-        didSet { write(htmlDetectFrontMatter, .htmlDetectFrontMatter) }
+        get { extensionFrontMatter }
+        set { extensionFrontMatter = newValue }
     }
+    /// Legacy name kept for callers; task lists are a Markdown extension.
     public var htmlTaskList: Bool {
-        didSet { write(htmlTaskList, .htmlTaskList) }
+        get { extensionTaskList }
+        set { extensionTaskList = newValue }
     }
     public var htmlHardWrap: Bool {
         didSet { write(htmlHardWrap, .htmlHardWrap) }
@@ -218,6 +234,20 @@ public final class Preferences {
     public var previewZoomRelativeToBaseFontSize: Bool {
         didSet { write(previewZoomRelativeToBaseFontSize, .previewZoomRelative) }
     }
+    /// Header template for PDF export and printing. Supports `{title}`,
+    /// `{page}`, `{pages}` and `{date}`; empty hides the header.
+    public var pdfHeaderTemplate: String {
+        didSet { defaults.set(pdfHeaderTemplate, forKey: Keys.pdfHeaderTemplate) }
+    }
+    /// Footer template for PDF export and printing. Supports `{title}`,
+    /// `{page}`, `{pages}` and `{date}`; empty hides the footer.
+    public var pdfFooterTemplate: String {
+        didSet { defaults.set(pdfFooterTemplate, forKey: Keys.pdfFooterTemplate) }
+    }
+
+    public var pdfPageOptions: PDFPageOptions {
+        PDFPageOptions(headerTemplate: pdfHeaderTemplate, footerTemplate: pdfFooterTemplate)
+    }
 
     /// How the preview picks its text font.
     public var previewFontPolicy: PreviewFontPolicy {
@@ -261,13 +291,23 @@ public final class Preferences {
         extensionTables = defaults.object(forKey: Keys.extensionTables) as? Bool ?? true
         extensionFencedCode = defaults.object(forKey: Keys.extensionFencedCode) as? Bool ?? true
         extensionAutolink = defaults.object(forKey: Keys.extensionAutolink) as? Bool ?? true
-        extensionStrikethrough = defaults.object(forKey: Keys.extensionStrikethrough) as? Bool ?? true
+        // The old key was misspelled; keep reading it so an explicit user
+        // choice survives the fix.
+        extensionStrikethrough = defaults.object(forKey: Keys.extensionStrikethrough) as? Bool
+            ?? defaults.object(forKey: "extensionStrikethough") as? Bool
+            ?? true
         extensionFootnotes = defaults.object(forKey: Keys.extensionFootnotes) as? Bool ?? true
         extensionQuote = defaults.object(forKey: Keys.extensionQuote) as? Bool ?? false
         extensionSmartyPants = defaults.object(forKey: Keys.extensionSmartyPants) as? Bool ?? true
         extensionUnderline = defaults.object(forKey: Keys.extensionUnderline) as? Bool ?? false
         extensionHighlight = defaults.object(forKey: Keys.extensionHighlight) as? Bool ?? false
         extensionSuperscript = defaults.object(forKey: Keys.extensionSuperscript) as? Bool ?? false
+        extensionTaskList = defaults.object(forKey: Keys.extensionTaskList) as? Bool
+            ?? defaults.object(forKey: Keys.htmlTaskList) as? Bool
+            ?? true
+        extensionFrontMatter = defaults.object(forKey: Keys.extensionFrontMatter) as? Bool
+            ?? defaults.object(forKey: Keys.htmlDetectFrontMatter) as? Bool
+            ?? true
         markdownManualRender = defaults.object(forKey: Keys.manualRender) as? Bool ?? false
         editorBaseFontName = FontResolver.normalized(defaults.string(forKey: Keys.editorFontName))
         editorBaseFontSize = defaults.object(forKey: Keys.editorFontSize) as? Double ?? Self.defaultEditorBaseFontSize
@@ -297,8 +337,6 @@ public final class Preferences {
         editorAutosaveEnabled = defaults.object(forKey: Keys.editorAutosaveEnabled) as? Bool ?? false
         htmlStyleName = defaults.string(forKey: Keys.htmlStyleName) ?? "Clearness"
         htmlTemplateName = defaults.string(forKey: Keys.htmlTemplateName) ?? "Default"
-        htmlDetectFrontMatter = defaults.object(forKey: Keys.htmlDetectFrontMatter) as? Bool ?? true
-        htmlTaskList = defaults.object(forKey: Keys.htmlTaskList) as? Bool ?? true
         htmlHardWrap = defaults.object(forKey: Keys.htmlHardWrap) as? Bool ?? false
         htmlSyntaxHighlighting = defaults.object(forKey: Keys.htmlSyntaxHighlighting) as? Bool ?? true
         htmlMathJax = defaults.object(forKey: Keys.htmlMathJax) as? Bool ?? true
@@ -312,6 +350,9 @@ public final class Preferences {
         htmlDefaultDirectoryUrl = defaults.string(forKey: Keys.htmlDefaultDirectoryUrl)
             ?? NSHomeDirectory()
         previewZoomRelativeToBaseFontSize = defaults.object(forKey: Keys.previewZoomRelative) as? Bool ?? true
+        pdfHeaderTemplate = defaults.string(forKey: Keys.pdfHeaderTemplate) ?? ""
+        pdfFooterTemplate = defaults.string(forKey: Keys.pdfFooterTemplate)
+            ?? "{title} — {page}/{pages}"
         previewFontPolicy = PreviewFontPolicy(rawValue: defaults.integer(forKey: Keys.previewFontPolicy)) ?? .followEditor
         previewFontName = FontResolver.normalized(defaults.string(forKey: Keys.previewFontName))
     }
@@ -325,14 +366,14 @@ public final class Preferences {
             enableStrikethrough: extensionStrikethrough,
             enableAutolink: extensionAutolink,
             enableFootnotes: extensionFootnotes,
-            enableTaskList: htmlTaskList,
+            enableTaskList: extensionTaskList,
             enableIntraEmphasis: extensionIntraEmphasis,
             enableUnderline: extensionUnderline,
             enableHighlight: extensionHighlight,
             enableSuperscript: extensionSuperscript,
             enableQuote: extensionQuote,
             enableSmartyPants: extensionSmartyPants,
-            enableFrontMatter: htmlDetectFrontMatter,
+            enableFrontMatter: extensionFrontMatter,
             templateName: htmlTemplateName,
             enableLineNumbers: htmlLineNumbers,
             codeBlockAccessory: htmlCodeBlockAccessory,
@@ -371,13 +412,15 @@ extension Preferences {
         case extensionTables = "extensionTables"
         case extensionFencedCode = "extensionFencedCode"
         case extensionAutolink = "extensionAutolink"
-        case extensionStrikethrough = "extensionStrikethough"
+        case extensionStrikethrough = "extensionStrikethrough"
         case extensionFootnotes = "extensionFootnotes"
         case extensionQuote = "extensionQuote"
         case extensionSmartyPants = "extensionSmartyPants"
         case extensionUnderline = "extensionUnderline"
         case extensionHighlight = "extensionHighlight"
         case extensionSuperscript = "extensionSuperscript"
+        case extensionTaskList = "extensionTaskList"
+        case extensionFrontMatter = "extensionFrontMatter"
         case manualRender = "markdownManualRender"
         case editorFontName = "editorFontName"
         case editorFontSize = "editorFontSize"
@@ -421,6 +464,8 @@ extension Preferences {
         case htmlHighlightingThemeName = "htmlHighlightingThemeName"
         case htmlDefaultDirectoryUrl = "htmlDefaultDirectoryUrl"
         case previewZoomRelative = "previewZoomRelativeToBaseFontSize"
+        case pdfHeaderTemplate = "pdfHeaderTemplate"
+        case pdfFooterTemplate = "pdfFooterTemplate"
         case previewFontPolicy = "previewFontPolicy"
         case previewFontName = "previewFontName"
     }
@@ -434,6 +479,8 @@ extension Preferences {
         static let extensionFencedCode = Key.extensionFencedCode.rawValue
         static let extensionAutolink = Key.extensionAutolink.rawValue
         static let extensionStrikethrough = Key.extensionStrikethrough.rawValue
+        static let extensionTaskList = Key.extensionTaskList.rawValue
+        static let extensionFrontMatter = Key.extensionFrontMatter.rawValue
         static let extensionFootnotes = Key.extensionFootnotes.rawValue
         static let extensionQuote = Key.extensionQuote.rawValue
         static let extensionSmartyPants = Key.extensionSmartyPants.rawValue
@@ -483,6 +530,8 @@ extension Preferences {
         static let htmlHighlightingThemeName = Key.htmlHighlightingThemeName.rawValue
         static let htmlDefaultDirectoryUrl = Key.htmlDefaultDirectoryUrl.rawValue
         static let previewZoomRelative = Key.previewZoomRelative.rawValue
+        static let pdfHeaderTemplate = Key.pdfHeaderTemplate.rawValue
+        static let pdfFooterTemplate = Key.pdfFooterTemplate.rawValue
         static let previewFontPolicy = Key.previewFontPolicy.rawValue
         static let previewFontName = Key.previewFontName.rawValue
     }

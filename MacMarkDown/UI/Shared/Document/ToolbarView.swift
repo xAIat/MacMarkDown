@@ -11,6 +11,7 @@ struct ToolbarView: View {
     let preferences: Preferences
     let onTogglePreview: () -> Void
     let onToggleEditor: () -> Void
+    let onToggleOutline: () -> Void
     let onExportHTML: () -> Void
     let onManualRender: () -> Void
 
@@ -30,6 +31,7 @@ struct ToolbarView: View {
             } label: {
                 Label("Style", systemImage: "textformat")
             }
+            .accessibilityLabel(Text("Style"))
 
             Divider()
 
@@ -73,12 +75,14 @@ struct ToolbarView: View {
             Menu {
                 Button("Unordered List") { toggleUnorderedList() }
                 Button("Ordered List") { toggleOrderedList() }
+                Button("Task List") { toggleTaskList() }
                 Divider()
                 Button("Indent") { indent() }
                 Button("Unindent") { unindent() }
             } label: {
                 Label("List", systemImage: "list.bullet")
             }
+            .accessibilityLabel(Text("List"))
 
             Button { toggleLink() } label: {
                 Label("Link", systemImage: "link")
@@ -92,26 +96,36 @@ struct ToolbarView: View {
 
             Divider()
 
+            Button { onToggleOutline() } label: {
+                Label("Outline", systemImage: "list.bullet.indent")
+            }
+            .help("Toggle Outline")
+            .accessibilityLabel(Text("Toggle Outline"))
+
             Button { onToggleEditor() } label: {
                 Label("Editor Only", systemImage: "sidebar.left")
             }
             .help("Toggle Editor Pane")
+            .accessibilityLabel(Text("Toggle Editor Pane"))
 
             Button { onTogglePreview() } label: {
                 Label("Preview", systemImage: "sidebar.right")
             }
             .help("Toggle Preview Pane")
+            .accessibilityLabel(Text("Toggle Preview Pane"))
 
             Button { onExportHTML() } label: {
                 Label("Export HTML", systemImage: "square.and.arrow.up")
             }
             .help("Export as HTML")
+            .accessibilityLabel(Text("Export HTML"))
 
             if preferences.markdownManualRender {
                 Button { onManualRender() } label: {
                     Label("Render", systemImage: "arrow.clockwise")
                 }
                 .help("Render Preview")
+                .accessibilityLabel(Text("Render Preview"))
             }
         }
     }
@@ -153,6 +167,7 @@ struct ToolbarView: View {
     private func toggleCodeBlock() { perform(.codeBlock) }
     private func toggleUnorderedList() { perform(.unorderedList) }
     private func toggleOrderedList() { perform(.orderedList) }
+    private func toggleTaskList() { perform(.taskList) }
     private func toggleLink() { perform(.link) }
     private func toggleImage() { perform(.image) }
     private func indent() { perform(.indent) }

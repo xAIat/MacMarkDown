@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftUI
 
@@ -123,16 +124,10 @@ public final class Renderer: @unchecked Sendable {
             return "<ol>\n\(lis)</ol>\n"
 
         case .taskList(let items):
-            let lis = items.map { item -> String in
-                let checkbox = item.isChecked == true
-                    ? "<input type=\"checkbox\" checked disabled>"
-                    : item.isChecked == false
-                        ? "<input type=\"checkbox\" disabled>"
-                        : ""
-                let content = renderBody(item.children)
-                return "  <li>\(checkbox) \(content)</li>\n"
-            }.joined()
-            return "<ul class=\"task-list\">\n\(lis)</ul>\n"
+            return renderTaskList(items, ordered: false)
+
+        case .orderedTaskList(let items):
+            return renderTaskList(items, ordered: true)
 
         case .table(let table):
             return renderTable(table)
@@ -222,6 +217,20 @@ public final class Renderer: @unchecked Sendable {
 
     /// The table markup is shared with the live preview's WebKit table block,
     /// so a preview table and an exported table can never differ.
+    private func renderTaskList(_ items: [ListItem], ordered: Bool) -> String {
+        let lis = items.map { item -> String in
+            let checkbox = item.isChecked == true
+                ? "<input type=\"checkbox\" checked disabled>"
+                : item.isChecked == false
+                    ? "<input type=\"checkbox\" disabled>"
+                    : ""
+            let content = renderBody(item.children)
+            return "  <li>\(checkbox) \(content)</li>\n"
+        }.joined()
+        let tag = ordered ? "ol" : "ul"
+        return "<\(tag) class=\"task-list\">\n\(lis)</\(tag)>\n"
+    }
+
     private func renderTable(_ table: TableData) -> String {
         TablePreviewHTML.tableMarkup(table)
     }
@@ -296,12 +305,16 @@ public final class Renderer: @unchecked Sendable {
         let scripts = webBlockScripts()
 
         if let template = ResourceLoader.template(named: options.templateName) {
-            return template
-                .replacingOccurrences(of: "{{{titleTag}}}", with: titleTag)
-                .replacingOccurrences(of: "{{{styleTags}}}", with: styleCSS)
-                .replacingOccurrences(of: "{{{codeHighlightCSS}}}", with: highlightCSS)
-                .replacingOccurrences(of: "{{{body}}}", with: body)
-                .replacingOccurrences(of: "{{{scriptTags}}}", with: scripts)
+            // Single pass: placeholders that appear in the rendered body or in
+            // an inlined script must never be expanded a second time.
+            let values = [
+                "titleTag": titleTag,
+                "styleTags": styleCSS,
+                "codeHighlightCSS": highlightCSS,
+                "body": body,
+                "scriptTags": scripts,
+            ]
+            return Self.expandTemplate(template, values: values)
         }
 
         return """
@@ -318,6 +331,26 @@ public final class Renderer: @unchecked Sendable {
         """
     }
 
+    /// Expands `{{{name}}}` placeholders in one pass so replacement text is
+    /// never rescanned for further placeholders.
+    static func expandTemplate(_ template: String, values: [String: String]) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "\\{\\{\\{([A-Za-z0-9_]+)\\}\\}\\}") else {
+            return template
+        }
+        let ns = template as NSString
+        var result = ""
+        var cursor = 0
+        for match in regex.matches(in: template, range: NSRange(location: 0, length: ns.length)) {
+            let key = ns.substring(with: match.range(at: 1))
+            guard let value = values[key] else { continue }
+            result += ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+            result += value
+            cursor = NSMaxRange(match.range)
+        }
+        result += ns.substring(from: cursor)
+        return result
+    }
+
     // MARK: - Web-rendered blocks in exported HTML
 
     /// Scripts for Mermaid/Graphviz/MathJax blocks, inlined from the bundled
@@ -325,14 +358,14 @@ public final class Renderer: @unchecked Sendable {
     private func webBlockScripts() -> String {
         var scripts = ""
         if containsMermaid {
-            scripts += Self.scriptTag(named: "mermaid.min.js", cdn: "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js")
+            scripts += Self.scriptTag(named: "mermaid.min.js")
             scripts += """
             <script>if (window.mermaid) { mermaid.initialize({ startOnLoad: true }); }</script>
 
             """
         }
         if containsGraphviz {
-            scripts += Self.scriptTag(named: "viz.js", cdn: "https://cdn.jsdelivr.net/npm/@viz-js/viz@3/lib/viz-standalone.js")
+            scripts += Self.scriptTag(named: "viz.js")
             scripts += """
             <script>
             document.querySelectorAll('.graphviz').forEach(function(el) {
@@ -347,20 +380,22 @@ public final class Renderer: @unchecked Sendable {
         if containsMath {
             scripts += """
             <script>
-            window.MathJax = { tex: { inlineMath: [['$','$']] }, svg: { fontCache: 'global' } };
+            window.MathJax = { tex: { inlineMath: [['\\\\(','\\\\)'], ['$','$']] }, svg: { fontCache: 'global' } };
             </script>
-            \(Self.scriptTag(named: "mathjax-tex-svg.js", cdn: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"))
+            \(Self.scriptTag(named: "mathjax-tex-svg.js"))
 
             """
         }
         return scripts
     }
 
-    private static func scriptTag(named name: String, cdn: String) -> String {
-        if let js = ResourceLoader.text(named: name, in: Constants.extensionsDirectoryName) {
-            return "<script>\(js)</script>\n"
+    private static func scriptTag(named name: String) -> String {
+        guard let js = ResourceLoader.text(named: name, in: Constants.extensionsDirectoryName) else {
+            // Never fall back to a remote CDN: the export must stay
+            // self-contained and must not contact a third party when opened.
+            return "<!-- MacMarkDown: bundled script \\(name) is unavailable -->\n"
         }
-        return "<script src=\"\(cdn)\"></script>\n"
+        return "<script>\(scriptInlineSafe(js))</script>\n"
     }
 
     // MARK: - Code highlighting for HTML
@@ -481,13 +516,16 @@ public final class Renderer: @unchecked Sendable {
 // MARK: - Color helper
 
 extension Color {
+    /// CSS `#rrggbb` for the color, resolved in the sRGB space. Converts
+    /// grayscale and dynamic colors first so they do not collapse to black.
     var hex: String {
-        guard let components = self.cgColor?.components, components.count >= 3 else {
-            return "#000000"
-        }
-        let r = Int(components[0] * 255)
-        let g = Int(components[1] * 255)
-        let b = Int(components[2] * 255)
+        let nsColor = NSColor(self)
+        let resolved = nsColor.usingColorSpace(.sRGB)
+            ?? nsColor.usingColorSpace(.deviceRGB)
+        guard let resolved else { return "#000000" }
+        let r = Int((min(max(resolved.redComponent, 0), 1) * 255).rounded())
+        let g = Int((min(max(resolved.greenComponent, 0), 1) * 255).rounded())
+        let b = Int((min(max(resolved.blueComponent, 0), 1) * 255).rounded())
         return String(format: "#%02x%02x%02x", r, g, b)
     }
 }

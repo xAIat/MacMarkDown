@@ -14,6 +14,8 @@ final class PreviewWebBlockView: NSView {
 
     /// The content height the page last reported, `nil` until it reports once.
     private(set) var reportedHeight: CGFloat?
+    /// The preview block path this view currently renders, when assigned.
+    var blockPath: AnchorPath?
 
     /// Called on the main thread whenever WebKit reports a new height (first
     /// layout, a width change, a content change).

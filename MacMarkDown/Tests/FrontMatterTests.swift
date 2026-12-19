@@ -76,4 +76,35 @@ final class FrontMatterTests: XCTestCase {
         let fm = FrontMatter.extract(from: text)
         XCTAssertEqual(fm?.data["draft"], "true")
     }
+
+    func testEntriesPreserveSourceKeyOrder() {
+        let text = """
+        ---
+        zeta: 1
+        title: Doc
+        alpha: 2
+        author:
+          zed: Z
+          amy: A
+        ---
+        body
+        """
+        let fm = FrontMatter.extract(from: text)
+        XCTAssertEqual(fm?.entries.map(\.key), ["zeta", "title", "alpha", "author"])
+        let author = fm?.entries.first { $0.key == "author" }?.value
+        guard case let .map(nested)? = author else {
+            return XCTFail("Expected nested mapping")
+        }
+        XCTAssertEqual(nested.map(\.key), ["zed", "amy"])
+    }
+
+    func testDuplicateKeysDoNotCrashDataAccessor() {
+        let text = "---\ntitle: first\ntitle: second\n---\nbody"
+        // Duplicate keys are invalid YAML; Yams rejects the mapping instead of
+        // letting `Dictionary(uniqueKeysWithValues:)` trap.
+        let fm = FrontMatter.extract(from: text)
+        XCTAssertNotNil(fm)
+        XCTAssertTrue(fm?.data.isEmpty ?? false)
+    }
+
 }

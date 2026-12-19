@@ -75,6 +75,16 @@ struct ScrollSyncPane<Content: View>: NSViewRepresentable {
         }
         private var anchorCacheSignature: AnchorLayoutSignature?
         private var anchorCache: [CGFloat] = []
+        /// Cached UTF-16 line start offsets keyed by the text they were built
+        /// from. The anchor measurement re-runs on every scroll-sync refresh;
+        /// rebuilding the whole line table each time is unnecessary when only
+        /// the container geometry (resize) changed.
+        private var lineStartsCacheText: String?
+        private var lineStartsCache: [Int] = []
+        /// A single pending retry chain. SwiftUI calls `updateNSView` on every
+        /// state change; without this guard each call would stack another
+        /// delayed retry while the scroll view is still being installed.
+        private var retryScheduled = false
         /// Scroll offset captured before a text edit. A bulk insertion (paste,
         /// drop) makes `NSTextView` scroll to the end of the inserted text;
         /// when the pane was at the top it must stay there instead.
@@ -137,10 +147,15 @@ struct ScrollSyncPane<Content: View>: NSViewRepresentable {
             }
             if scrollView != nil {
                 report()
-            } else if retries > 0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-                    self?.refresh(from: container, retries: retries - 1)
-                }
+            }
+            let ready = scrollView != nil && (!measuresTextAnchors || textAnchorView != nil)
+            guard !ready, retries > 0, !retryScheduled else { return }
+            retryScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self, weak container] in
+                guard let self else { return }
+                self.retryScheduled = false
+                guard let container else { return }
+                self.refresh(from: container, retries: retries - 1)
             }
         }
 
@@ -171,14 +186,22 @@ struct ScrollSyncPane<Content: View>: NSViewRepresentable {
             if !forceLayout, !layoutChanged {
                 return anchorCache
             }
-            textLayoutManager.ensureLayout(for: textLayoutManager.documentRange)
 
             let ns = host.string as NSString
-            var lineStarts: [Int] = [0]
-            var index = 0
-            while index < ns.length {
-                if ns.character(at: index) == 0x0A { lineStarts.append(index + 1) }
-                index += 1
+            let lineStarts: [Int]
+            if lineStartsCacheText == host.string {
+                lineStarts = lineStartsCache
+            } else {
+                var starts: [Int] = [0]
+                starts.reserveCapacity(max(1, ns.length / 40))
+                var index = 0
+                while index < ns.length {
+                    if ns.character(at: index) == 0x0A { starts.append(index + 1) }
+                    index += 1
+                }
+                lineStartsCacheText = host.string
+                lineStartsCache = starts
+                lineStarts = starts
             }
 
             var result: [CGFloat] = []
@@ -192,9 +215,14 @@ struct ScrollSyncPane<Content: View>: NSViewRepresentable {
                     result.append(last)
                     continue
                 }
-                let start = lineStarts[line - 1]
-                var end = start
-                while end < ns.length && ns.character(at: end) != 0x0A { end += 1 }
+                let lineIndex = line - 1
+                let start = lineStarts[lineIndex]
+                let end: Int
+                if lineIndex + 1 < lineStarts.count {
+                    end = lineStarts[lineIndex + 1] - 1
+                } else {
+                    end = ns.length
+                }
                 let location = min(start, max(0, ns.length - 1))
                 let length = max(1, end - location)
                 let rect = boundingRect(
@@ -220,6 +248,11 @@ struct ScrollSyncPane<Content: View>: NSViewRepresentable {
                   let end = textLayoutManager.location(atCharacter: range.location + range.length),
                   let textRange = NSTextRange(location: start, end: end)
             else { return .null }
+
+            // Lay out only the anchor's own line (TextKit keeps completed
+            // fragments), instead of forcing a full-document layout pass for
+            // every anchor measurement.
+            textLayoutManager.ensureLayout(for: textRange)
 
             var result: CGRect = .null
             textLayoutManager.enumerateTextSegments(

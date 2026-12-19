@@ -36,7 +36,7 @@
         │
         ▼
 步骤 1  MarkdownParser：行号保持的前处理 → swift-markdown Document
-        │  → ParsedDocument([MarkdownElement], [DocumentAnchor])
+        │  → ParsedDocument([MarkdownElement], [DocumentAnchor], [DocumentOutlineItem])
         │  （Sendable 值；解析器在主 actor 上运行）
         ▼
 步骤 2  [MarkdownElement] 是各输出面共享的模型
@@ -78,7 +78,7 @@ public struct MarkdownParseOptions: Sendable, Hashable {
 }
 ```
 
-v1 不做增量解析；每次渲染都重新分析整个文档，步骤 5 的防抖保证交互式编辑的响应性。
+整文档解析仍是正确性基线，步骤 5 的防抖保证交互式编辑的响应性。在此之上，`MarkdownIncrementalParser` 在围栏代码之外的空白行边界把符合条件的文档分段，编辑之间复用未变的顶层分段，并为位置移动的分段改写锚点路径与大纲行号。包含全局特性的文档（front matter、脚注、数学公式、TOC、链接引用定义、多行 HTML 块）回退全量解析；首次组装的解析结果必须与全量解析完全一致，才会启用分段缓存。文本与选项未变时 `RenderService` 直接返回缓存结果，并记录 `lastParseOutcome`（`usedIncremental`、`wasCached`、`parsedSegments`、`reusedSegments`）供测试与基准使用。
 
 ## 5. 步骤 1 —— 解析为元素树
 
@@ -98,17 +98,20 @@ public func parseDocument(_ text: String, options: MarkdownParseOptions) -> Pars
     let document = Document(parsing: body)
     var elements: [MarkdownElement] = []
     var anchors: [DocumentAnchor] = []
+    var outline: [DocumentOutlineItem] = []
     for block in document.blockChildren {
-        if let element = convertBlock(block, path: [elements.count], anchors: &anchors) {
+        if let element = convertBlock(
+            block, path: [elements.count], anchors: &anchors, outline: &outline
+        ) {
             elements.append(element)
         }
     }
-    return ParsedDocument(elements: elements, anchors: anchors)
+    return ParsedDocument(elements: elements, anchors: anchors, outline: outline)
 }
 ```
 
 - 在主 actor 上、于防抖窗口内同步运行（RFC-001 §8）；输入与输出都是 `Sendable` 值。
-- `ParsedDocument` 携带元素树与有序滚动锚点；不做任何 UI 工作。
+- `ParsedDocument` 携带元素树、有序滚动锚点与标题大纲（源码行、级别与标题文本）；不做任何 UI 工作。
 - 错误以渲染状态（`RenderService.lastError`）暴露，绝不穿透视图层级抛出。
 - **HTML 输出契约**：测试套件为每一种受支持的扩展固定 HTML 输出，因此改变导出标记的前处理改动会先让测试失败，而不会悄然发布。
 
@@ -213,7 +216,7 @@ public struct Theme: Sendable, Hashable, Identifiable {
 | 开启「手动渲染」偏好 | — | 暂停实时解析，直到用户显式渲染 |
 
 - 防抖间隔为 `Constants.defaultDebounceInterval`，由 `RenderService` 持有；新的 `scheduleRender` 会取消上一个 `DispatchWorkItem`，工作绝不堆积。
-- `RenderService` 以 `@Observable` 属性发布 `elements`、`anchors` 与 `renderedHTML`，视图只在一轮渲染完成时更新。
+- `RenderService` 以 `@Observable` 属性发布 `elements`、`anchors`、`outline` 与 `renderedHTML`，视图只在一轮渲染完成时更新。
 - 解析期间预览保留上一个正常帧；`isRendering` 驱动可选的进度提示。
 
 ## 10. HTML 导出路径
@@ -244,6 +247,8 @@ try html.write(to: url, atomically: true, encoding: .utf8)
 
 - `Renderer` 填充 `Default.handlebars` 的占位符（`titleTag`、`styleTags`、`codeHighlightCSS`、`body`、`scriptTags`）；模板不可用时回退到内联文档包装。
 - Mermaid、Graphviz（Viz.js）与 MathJax 脚本每个文档只注入一次；有打包资源时直接内联，使导出可离线工作。
+- PDF 导出与打印经由 `PaginatedPrintTextView` 渲染，它通过 `NSPrintHeaderAndFooter` 用 `PDFPageOptions` 模板（`{title}`、`{page}`、`{pages}`、`{date}`）提供 `pageHeader` / `pageFooter` 属性字符串。
+- `BatchExportService` 支持批量导出 HTML 或 PDF，带进度回调、取消检查、逐文件失败结果与不覆盖已有文件的唯一文件名。
 - 导出 HTML 由测试套件覆盖，为每一种受支持的扩展固定输出。
 
 ## 11. 测试与验证
@@ -261,9 +266,11 @@ try html.write(to: url, atomically: true, encoding: .utf8)
 | SwiftUI/TextKit 布局 + 首帧绘制 | 防抖窗口后 < 120 ms |
 | 100 MB Markdown 文件的内存占用 | 有界；服务不跨文档持有循环引用 |
 | 过期渲染取消延迟 | < 1 ms（工作项取消） |
+| 单块增量编辑 | 只重解析 1 个分段，复用未变分段 |
+| 基准装置 | `PerformanceTests` + `./scripts/benchmark.sh`（解析、增量解析、高亮、滚动同步、查找、大纲查表、属性化渲染） |
 
 ## 13. 待决议问题
 
-1. v2 是否支持增量 AST diff，使编辑只重渲染变更的子树？还是整文档重新解析永远在预算内？
+1. ~~v2 是否支持增量 AST diff？~~ **已有方案：** 顶层分段复用已覆盖交互编辑；子树级的属性化预览 diff 仍作为后续优化，由 `PerformanceTests` 度量。
 2. 当预览与 HTML 导出的能力分叉时（例如某个仅浏览器支持的数学特性），以哪一端为准——原生预览必须与导出完全一致，还是可以呈现清晰标注的「尽力而为」子集？
 3. 能否用一个共享的声明式树同时作为属性化预览与 HTML 字符串的唯一输出模型，从而消除两个渲染器重复的元素遍历？

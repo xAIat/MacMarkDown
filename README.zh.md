@@ -13,7 +13,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
 ![许可证](https://img.shields.io/badge/license-MIT-2ea44f)
-![测试](https://img.shields.io/badge/tests-414%20passing-2ea44f)
+![测试](https://img.shields.io/badge/tests-542%20passing-2ea44f)
 
 </div>
 
@@ -79,13 +79,13 @@ Apple 原生框架。
 
 | 指标 | 数值 |
 |------|------|
-| 语言 | 100% Swift——应用与框架代码共 16,851 行 |
-| 测试 | 414 个单元测试（6,316 行），分布在 29 个测试套件 |
+| 语言 | 100% Swift——应用、框架与 CLI 代码共 19,914 行 |
+| 测试 | 542 个单元测试（8,655 行），分布在 49 个测试套件 |
 | Target | 4 个——应用、框架、CLI 与测试包 |
 | Markdown 引擎 | Apple swift-markdown + Yams，之上是原生 `MarkdownElement` 树 |
 | 主题 | 15 套编辑器主题 · 6 套预览样式 |
 | 本地化 | 21 种语言，含简体与繁体中文 |
-| 第三方 Swift 包 | 2 个——swift-markdown 与 Yams |
+| 第三方 Swift 包 | 3 个——swift-markdown、Yams 与 Sparkle |
 
 ---
 
@@ -95,8 +95,14 @@ Apple 原生框架。
 
 - 自研 **TextKit 2 编辑器**：基于视口的布局、精确的光标与选区几何、自动换行
   与“越过末尾滚动”。
-- **格式化命令**覆盖整套 Markdown 工具箱——标题、强调、列表、引用、链接、
-  图片、代码与分隔线——可从“格式”菜单、工具栏或 Touch Bar 触发。
+- **格式化命令**覆盖整套 Markdown 工具箱——标题、强调、列表（含任务列表）、
+  引用、链接、图片、代码与水平分隔线——可从“格式”菜单、工具栏或 Touch Bar
+  触发。
+- **大纲侧栏**按文档顺序列出所有标题；点击标题即可把光标移到对应行，并让
+  编辑区与预览同步滚动到该位置（⌥⌘O）。行偏移在每次编辑时建立一次索引，
+  解析器也会在编辑之间复用未变的顶层块，实现快速增量重解析。
+- **无障碍控件**——工具栏按钮、大纲标题、查找栏、字数统计与设置字段都带有
+  明确的 VoiceOver 标签、值与提示。
 - **智能编辑**，每项行为都可单独配置：匹配字符自动补全（ASCII 与中日韩标点）、
   回车自动续写列表/引用、有序列表自动编号、Tab 转空格、Smart Home 等。
 - **查找与替换**：区分大小写、循环查找、全部替换。
@@ -138,12 +144,16 @@ Apple 原生框架。
 ### 导出与自动化
 
 - **导出 HTML**：使用内置模板与样式表，可选内联样式与语法高亮。
-- **导出 PDF**：走 macOS 打印管线，另有**打印**与**页面设置**。
+- **导出 PDF**：走 macOS 打印管线，支持自定义页眉与页脚（`{title}`、
+  `{page}`、`{pages}`、`{date}`），另有**打印**与**页面设置**。
+- **批量导出**：一次将多个 Markdown 文件导出为 HTML 或 PDF，带进度、逐文件
+  失败报告与非破坏性唯一输出文件名。
 - **复制 HTML** 到剪贴板。
 - **AppleScript**：读写文档的 `text` 属性，读取渲染后的 `html` 属性。
 - **URL Scheme**：`x-macmarkdown://open?url=…`，供其他应用与脚本打开文件。
 - **命令行工具**：`macmarkdown [files…]`，也支持管道输入。
-- **插件**：`.macmarkdown-plugin` 包可向“插件”菜单添加自己的菜单项。
+- **插件**：`.macmarkdown-plugin` 包可向“插件”菜单添加自己的菜单项，并支持
+  可选的设置视图、包元数据与 API 版本校验。
 
 ### 个性化
 
@@ -151,8 +161,10 @@ Apple 原生框架。
   用户自行安装主题。
 - 围栏代码块可选择代码高亮调色板。
 - HTML 导出模板可选。
-- 五个设置面板——**通用**、**Markdown**、**编辑器**、**HTML**、**终端**——
-  每个滑块都带一键恢复默认值按钮。
+- 六个设置面板——**通用**、**Markdown**、**编辑器**、**HTML**、**终端**、
+  **插件**——每个滑块都带一键恢复默认值按钮。
+- **Sparkle 更新**——当构建提供真实 HTTPS `SUFeedURL` 与 EdDSA `SUPublicEDKey`
+  时启用自动更新；未配置的构建会隐藏该菜单项。
 - 编辑器可置于左侧或右侧；可调内边距、行距、最大文本宽度与 1:1 / 1:3 / 3:1
   分栏比例。
 
@@ -213,9 +225,10 @@ xcodegen generate
 
 ```bash
 ./scripts/build.sh              # 构建验证（debug 或 release）
-./scripts/test.sh               # 运行 414 个单元测试
+./scripts/test.sh               # 运行 542 个单元测试
 ./scripts/test.sh --coverage    # 附带代码覆盖率
 ./scripts/lint.sh               # 严格并发与风格检查
+./scripts/benchmark.sh          # 运行 XCTest 性能基准
 ```
 
 ---
@@ -234,9 +247,11 @@ xcodegen generate
 | 高亮 | ⇧⌘H | 增加 / 减少缩进 | ⌘] / ⌘[ |
 | 注释 | ⌥⌘/ | 新段落 | ⌘Return |
 | 查找 | ⌘F | 立即渲染 | ⌘R |
-| 导出 HTML | ⌘E | 导出 PDF | ⇧⌘E |
+| 导出 HTML | ⇧⌘E | 导出 PDF | ⌥⌘E |
 | 复制 HTML | ⌥⌘C | 打印 | ⌘P |
 | 显示/隐藏工具栏 | ⌥⌘T | 页面设置 | ⇧⌘P |
+| 切换编辑区 | ⌃⌘1 | 切换预览区 | ⌃⌘2 |
+| 切换大纲 | ⌥⌘O | 任务列表 / 水平分隔线 | “格式”菜单 |
 
 ### 命令行工具
 
@@ -270,9 +285,13 @@ end tell
 ### 插件
 
 把 `.macmarkdown-plugin` 包放入
-`~/Library/Application Support/MacMarkDown/PlugIns`。包的主类实现 `name` 与
-`run(_:)`，每个插件会在**插件**菜单中获得一个菜单项。增删插件后选择
-**插件 → 重新加载插件**。
+`~/Library/Application Support/MacMarkDown/PlugIns`。插件包必须具有有效的代码
+签名（本地构建的插件可用 `codesign --force --sign - YourPlugin.macmarkdown-plugin`
+进行临时签名）；未签名或签名被篡改的包会被跳过。包的主类实现 `name` 与
+`run(_:)`，每个插件会在**插件**菜单中获得一个菜单项。插件可在 Info.plist 中
+声明 `MacMarkDownPlugInAPIVersion`（默认 `1`）；高于应用支持版本的插件会被
+拒绝，原因显示在**设置 → 插件**中。同时实现 `MacMarkDownConfigurablePlugIn`
+协议的插件会在同一面板提供设置视图。增删插件后选择**插件 → 重新加载插件**。
 
 ---
 
@@ -295,24 +314,24 @@ MacMarkDown 是一个由 XcodeGen 生成的单一 Xcode 工程：极薄的应用
 | MathJax（内置） | 预览与导出 HTML 中的 TeX → SVG |
 | Mermaid（内置） | 导出 HTML 中的图表 |
 | Viz.js / Graphviz（内置） | 导出 HTML 中的图表 |
-| Sparkle（占位配置） | 更新源配置，可选启用 |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | 自动更新；仅当构建设置提供真实 HTTPS `SUFeedURL` 与 `SUPublicEDKey` 时启动更新器并显示**检查更新…** |
 
 ```text
 MacMarkDown/
 ├── Application/        # @main 外壳、App 代理、菜单
 ├── Document/           # 文档模型、会话、front matter、脚本桥接
 ├── Markdown/           # 解析器、AST、解析选项、锚点
-├── Services/           # Editor、Preview、Export、ScrollSync、PlugIn
+├── Services/           # Editor、Preview、Export、ScrollSync、PlugIn、Updates
 ├── Stores/             # 可观察的偏好设置
 ├── Theme/              # 编辑器主题、预览样式、代码调色板
 ├── Tools/              # 常量、资源加载、工具
 ├── UI/                 # 共享与 macOS 平台 SwiftUI 视图、TextKit 2 编辑器
 ├── Resources/          # Styles、Themes、Templates、内置 Web 引擎
-└── Tests/              # 414 个单元测试
+└── Tests/              # 542 个单元测试
 CLI/                    # macmarkdown 命令行工具
 Resources/              # 应用图标、字符串目录、帮助文档、脚本定义
 docs/                   # 中英双语技术文档
-scripts/                # build.sh · test.sh · lint.sh
+scripts/                # build.sh · test.sh · lint.sh · benchmark.sh
 ```
 
 关键设计决策记录在 ADR 与 RFC 中，见[文档](#文档)。

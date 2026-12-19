@@ -42,6 +42,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
     /// Builds a touch bar and assigns it to `window`.
     func attach(to window: NSWindow) {
+        // `WindowAccessor` reports the window on every SwiftUI update; keep
+        // the existing touch bar (and its KVO registrations) instead of
+        // replacing it each time.
+        if window.touchBar?.delegate === self { return }
         let touchBar = NSTouchBar()
         touchBar.delegate = self
         touchBar.customizationIdentifier = NSTouchBar.CustomizationIdentifier("com.xaiat.MacMarkDown.touchbar")

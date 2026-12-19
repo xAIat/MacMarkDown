@@ -15,6 +15,9 @@ packages:
   Yams:
     url: https://github.com/jpsim/Yams.git
     from: 5.0.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle.git
+    from: 2.9.0
 
 settings:
   base:
@@ -81,9 +84,15 @@ targets:
       - target: MacMarkDownCLI
         copy:
           destination: executables
+      - package: Sparkle
+        product: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.xaiat.MacMarkDown
+        # Set these build settings (or edit project.yml) to a real HTTPS
+        # appcast and EdDSA public key to enable Sparkle automatic updates.
+        MACMARKDOWN_SU_UPDATE_FEED_URL: ""
+        MACMARKDOWN_SU_UPDATE_PUBLIC_KEY: ""
         PRODUCT_NAME: MacMarkDown
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         CODE_SIGN_IDENTITY: Apple Development
@@ -118,7 +127,7 @@ targets:
           - CFBundleURLName: com.xaiat.MacMarkDown.url
             CFBundleURLSchemes:
               - x-macmarkdown
-        CFBundleShortVersionString: "1.0"
+        CFBundleShortVersionString: "1.1"
         CFBundleVersion: "1"
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHighResolutionCapable: true
@@ -126,11 +135,26 @@ targets:
         NSAppleScriptEnabled: true
         OSAScriptingDefinition: MacMarkDown.sdef
         NSSupportsAutomaticGraphicsSwitching: true
-        # Sparkle placeholder configuration. Replace the feed URL and add the
-        # EdDSA public key before enabling the updater.
-        SUFeedURL: "https://example.com/macmarkdown/appcast.xml"
-        SUPublicEDKey: "PLACEHOLDER_EDDSA_PUBLIC_KEY"
-        SUEnableAutomaticChecks: false
+        SUFeedURL: $(MACMARKDOWN_SU_UPDATE_FEED_URL)
+        SUPublicEDKey: $(MACMARKDOWN_SU_UPDATE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        # Imports the community Markdown UTI so Launch Services knows the
+        # extensions and MIME type this app edits. If Sparkle is added later,
+        # also set real SUFeedURL / SUPublicEDKey values here.
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: net.daringfireball.markdown
+            UTTypeDescription: Markdown Document
+            UTTypeConformsTo:
+              - public.plain-text
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - md
+                - markdown
+                - mdown
+                - mkd
+                - mkdn
+              public.mime-type:
+                - text/markdown
 
   MacMarkDownCLI:
     type: tool

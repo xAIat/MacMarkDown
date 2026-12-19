@@ -732,3 +732,199 @@ extension MarkdownParserTests {
         XCTAssertEqual(parsed.anchors.map(\.line), [1, 1])
     }
 }
+
+
+// MARK: - Code protection and list types
+
+final class MarkdownParserCodeProtectionTests: XCTestCase {
+
+    private func inlines(_ text: String, options: MarkdownParseOptions) -> [InlineElement] {
+        let elements = MarkdownParser().parse(text, options: options)
+        guard case let .paragraph(inlines)? = elements.first else {
+            XCTFail("Expected a paragraph for \(text)")
+            return []
+        }
+        return inlines
+    }
+
+    func testInlineCodeSurvivesIntraEmphasisRewrites() {
+        let result = inlines("`foo_bar_baz`", options: MarkdownParseOptions(enableIntraEmphasis: false))
+        XCTAssertTrue(result.contains {
+            if case .code(let code) = $0 { return code == "foo_bar_baz" }
+            return false
+        })
+    }
+
+    func testInlineCodeSurvivesAutolinkRewrites() {
+        let result = inlines("`https://example.com`", options: MarkdownParseOptions(enableAutolink: true))
+        XCTAssertTrue(result.contains {
+            if case .code(let code) = $0 { return code == "https://example.com" }
+            return false
+        })
+        XCTAssertFalse(result.contains {
+            if case .link = $0 { return true }
+            return false
+        })
+    }
+
+    func testInlineCodeSurvivesExtensionMarkers() {
+        let options = MarkdownParseOptions(enableUnderline: true, enableHighlight: true, enableSuperscript: true)
+        let result = inlines("`==x==` `_y_` `^z^`", options: options)
+        let codes = result.compactMap { inline -> String? in
+            if case .code(let code) = inline { return code }
+            return nil
+        }
+        XCTAssertEqual(codes, ["==x==", "_y_", "^z^"])
+    }
+
+    func testFootnoteDefinitionInsideFenceIsNotExtracted() {
+        let text = "```\n[^1]: not a footnote\n```\n\nBody"
+        let elements = MarkdownParser().parse(text, options: MarkdownParseOptions(enableFootnotes: true))
+        XCTAssertFalse(elements.contains {
+            if case .footnotes = $0 { return true }
+            return false
+        })
+        guard case let .codeBlock(_, code)? = elements.first else {
+            return XCTFail("Expected fenced code block")
+        }
+        XCTAssertTrue(code.contains("[^1]: not a footnote"))
+    }
+
+    func testFootnoteReferenceInsideInlineCodeIsUntouched() {
+        let options = MarkdownParseOptions(enableFootnotes: true)
+        let result = inlines("Use `[^1]` here", options: options)
+        XCTAssertTrue(result.contains {
+            if case .code(let code) = $0 { return code == "[^1]" }
+            return false
+        })
+    }
+
+    func testLongerFenceIsNotClosedByThreeBackticks() {
+        let text = "````\n```\n_x_\n```\n````\n\n_under_"
+        let elements = MarkdownParser().parse(text, options: MarkdownParseOptions(enableUnderline: true))
+        guard case let .codeBlock(_, code)? = elements.first else {
+            return XCTFail("Expected 4-backtick fence")
+        }
+        XCTAssertTrue(code.contains("_x_"), "fence content must not be rewritten")
+        let hasUnderline = elements.dropFirst().contains { element in
+            guard case let .paragraph(inlines) = element else { return false }
+            return inlines.contains {
+                if case .underline = $0 { return true }
+                return false
+            }
+        }
+        XCTAssertTrue(hasUnderline)
+    }
+
+    func testIndentedCodeIsNotRewrittenByExtensions() {
+        let text = "    _not underline_\n\n_yes underline_"
+        let elements = MarkdownParser().parse(text, options: MarkdownParseOptions(enableUnderline: true))
+        guard case let .codeBlock(_, code)? = elements.first else {
+            return XCTFail("Expected indented code block")
+        }
+        XCTAssertEqual(code.trimmingCharacters(in: .whitespacesAndNewlines), "_not underline_")
+        let hasUnderline = elements.dropFirst().contains { element in
+            guard case let .paragraph(inlines) = element else { return false }
+            return inlines.contains {
+                if case .underline = $0 { return true }
+                return false
+            }
+        }
+        XCTAssertTrue(hasUnderline)
+    }
+
+    func testSequentialHighlightRewriteDoesNotShiftProtectedAngleSpans() {
+        let text = "==first== <https://example.com/a==b==> _u_"
+        let options = MarkdownParseOptions(
+            enableAutolink: true,
+            enableUnderline: true,
+            enableHighlight: true
+        )
+        let elements = MarkdownParser().parse(text, options: options)
+        guard case let .paragraph(inlines)? = elements.first else {
+            return XCTFail("Expected paragraph")
+        }
+        // The angle-bracketed URL keeps both `==` pairs; the highlight outside
+        // it and the underline at the end are still recognized.
+        let hasHighlight = inlines.contains {
+            if case .highlight = $0 { return true }
+            return false
+        }
+        let hasUnderline = inlines.contains {
+            if case .underline = $0 { return true }
+            return false
+        }
+        let hasLink = inlines.contains {
+            if case let .link(url, _) = $0 { return url == "https://example.com/a==b==" }
+            return false
+        }
+        XCTAssertTrue(hasHighlight)
+        XCTAssertTrue(hasUnderline)
+        XCTAssertTrue(hasLink)
+    }
+
+    func testOrderedTaskListPreservesOrderedType() {
+        let elements = MarkdownParser().parse("1. [x] done\n2. [ ] todo")
+        guard case let .orderedTaskList(items)? = elements.first else {
+            return XCTFail("Expected an ordered task list")
+        }
+        XCTAssertEqual(items.map(\.isChecked), [true, false])
+    }
+
+    @MainActor
+    func testOrderedTaskListRendersAsOrderedHTML() {
+        let renderer = Renderer()
+        let html = renderer.renderToHTML("1. [x] done\n2. [ ] todo")
+        XCTAssertTrue(html.contains("<ol class=\"task-list\">"))
+        XCTAssertFalse(html.contains("<ul class=\"task-list\">"))
+    }
+
+    func testConcurrentParsesDoNotShareOptions() async {
+        let parser = MarkdownParser()
+        let text = "_emphasis_ and ==highlight=="
+        await withTaskGroup(of: Bool.self) { group in
+            for index in 0..<20 {
+                group.addTask {
+                    let underline = index % 2 == 0
+                    let options = MarkdownParseOptions(
+                        enableUnderline: underline,
+                        enableHighlight: !underline
+                    )
+                    let elements = parser.parse(text, options: options)
+                    guard case let .paragraph(inlines)? = elements.first else { return false }
+                    let hasUnderline = inlines.contains {
+                        if case .underline = $0 { return true }
+                        return false
+                    }
+                    let hasHighlight = inlines.contains {
+                        if case .highlight = $0 { return true }
+                        return false
+                    }
+                    return underline ? (hasUnderline && !hasHighlight) : (hasHighlight && !hasUnderline)
+                }
+            }
+            for await result in group {
+                XCTAssertTrue(result)
+            }
+        }
+    }
+}
+
+// MARK: - Anchors and math fence handling
+
+final class MarkdownParserAnchorAndMathTests: XCTestCase {
+
+    func testRawHTMLBlockRecordsAnchor() {
+        let text = "# Top\n\n<div>hello</div>\n\nAfter"
+        let parsed = MarkdownParser().parseDocument(text)
+        XCTAssertTrue(parsed.anchors.contains { $0.line == 3 })
+        XCTAssertEqual(parsed.elements.count, 3)
+    }
+
+    func testLongerMathFenceIsNotClosedByShorterFence() {
+        let text = "````\n```\n\\(x\\)\n```\n````\n\n\\(y\\)"
+        let result = MarkdownParser.applyMath(text, enableMath: true, enableInlineDollar: true)
+        XCTAssertTrue(result.body.contains("```\n\\(x\\)"))
+        XCTAssertTrue(result.body.contains("math-inline"))
+    }
+}

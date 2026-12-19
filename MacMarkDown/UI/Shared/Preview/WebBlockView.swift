@@ -135,7 +135,7 @@ private struct WebBlockRepresentable: NSViewRepresentable {
                 return """
                 <div id="math">\(delimited)</div>
                 <script>
-                window.MathJax = { tex: { inlineMath: [['$','$']] }, svg: { fontCache: 'global' } };
+                window.MathJax = { tex: { inlineMath: [['\\\\(','\\\\)'], ['$','$']] }, svg: { fontCache: 'global' } };
                 </script>
                 \(loader)
                 """
@@ -163,13 +163,14 @@ private struct WebBlockRepresentable: NSViewRepresentable {
             }
         }
 
-        /// Inlines a bundled script when present, otherwise falls back to the
-        /// CDN so the block still renders on machines without the resource.
+        /// Inlines a bundled script when present. There is deliberately no
+        /// network fallback: the preview must work offline and never leak a
+        /// document's contents to a CDN.
         private static func bundledScript(named name: String, cdn: String) -> String {
-            if let js = ResourceLoader.text(named: name, in: Constants.extensionsDirectoryName) {
-                return "<script>\(js)</script>"
+            guard let js = ResourceLoader.text(named: name, in: Constants.extensionsDirectoryName) else {
+                return ""
             }
-            return "<script src=\"\(cdn)\"></script>"
+            return "<script>\(scriptInlineSafe(js))</script>"
         }
 
         private static func jsStringLiteral(_ value: String) -> String {

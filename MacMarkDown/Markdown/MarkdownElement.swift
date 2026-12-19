@@ -18,6 +18,7 @@ public enum MarkdownElement: Sendable, Hashable {
     case rawHTML(String)
     case image(url: String?, alt: String)
     case taskList([ListItem])
+    case orderedTaskList([ListItem])
     case tableOfContents([TOCItem])
     case footnotes([FootnoteItem])
     case frontMatter(title: String?, entries: [FrontMatterEntry])
@@ -64,13 +65,20 @@ public struct DocumentAnchor: Sendable, Hashable {
 
 /// The result of parsing a document: the render tree plus the ordered scroll
 /// anchors (pre-order) shared by the editor and the preview.
-public struct ParsedDocument: Sendable {
+public struct ParsedDocument: Sendable, Equatable {
     public var elements: [MarkdownElement]
     public var anchors: [DocumentAnchor]
+    /// Headings in document order, for the outline sidebar.
+    public var outline: [DocumentOutlineItem]
 
-    public init(elements: [MarkdownElement], anchors: [DocumentAnchor]) {
+    public init(
+        elements: [MarkdownElement],
+        anchors: [DocumentAnchor],
+        outline: [DocumentOutlineItem] = []
+    ) {
         self.elements = elements
         self.anchors = anchors
+        self.outline = outline
     }
 }
 

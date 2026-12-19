@@ -124,4 +124,53 @@ final class EditorSmartEditingTests: XCTestCase {
         let textView = makeTextView("foo", selection: NSRange(location: 0, length: 0))
         XCTAssertNil(textView.smartHomeLocation())
     }
+
+    // MARK: - Regression coverage
+
+    func testCompleteNextListItemChecksUpdatedTextForDedup() {
+        let textView = makeTextView("- foo\n- bar", selection: NSRange(location: 5, length: 0))
+        XCTAssertTrue(textView.completeNextListItem(autoIncrement: false))
+        XCTAssertEqual(textView.string, "- foo\n- \n- bar")
+    }
+
+    func testCompleteNextListItemContinuesTaskListUnchecked() {
+        let textView = makeTextView("- [ ] buy milk", selection: NSRange(location: 14, length: 0))
+        XCTAssertTrue(textView.completeNextListItem(autoIncrement: false))
+        XCTAssertEqual(textView.string, "- [ ] buy milk\n- [ ] ")
+
+        let ordered = makeTextView("1. [x] done", selection: NSRange(location: 11, length: 0))
+        XCTAssertTrue(ordered.completeNextListItem(autoIncrement: true))
+        XCTAssertEqual(ordered.string, "1. [x] done\n2. [ ] ")
+    }
+
+    func testCompleteNextListItemExitsEmptyTaskItem() {
+        let textView = makeTextView("- [ ] ", selection: NSRange(location: 6, length: 0))
+        XCTAssertTrue(textView.completeNextListItem(autoIncrement: false))
+        XCTAssertEqual(textView.string, "\n")
+    }
+
+    func testCompleteNextBlockquoteChecksUpdatedTextForDedup() {
+        let textView = makeTextView("> foo\n> bar", selection: NSRange(location: 5, length: 0))
+        XCTAssertTrue(textView.completeNextBlockquoteLine())
+        XCTAssertEqual(textView.string, "> foo\n> \n> bar")
+    }
+
+    func testAutoPairDoesNotTreatPunctuationAsBoundary() {
+        let beforeClosing = makeTextView(")", selection: NSRange(location: 0, length: 0))
+        XCTAssertFalse(beforeClosing.completeMatchingCharacters(
+            forRange: NSRange(location: 0, length: 0),
+            replacementString: "(",
+            strikethroughEnabled: false
+        ))
+        XCTAssertEqual(beforeClosing.string, ")")
+
+        let afterPeriod = makeTextView("a.", selection: NSRange(location: 2, length: 0))
+        XCTAssertFalse(afterPeriod.completeMatchingCharacters(
+            forRange: NSRange(location: 2, length: 0),
+            replacementString: "(",
+            strikethroughEnabled: false
+        ))
+        XCTAssertEqual(afterPeriod.string, "a.")
+    }
+
 }

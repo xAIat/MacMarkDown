@@ -48,6 +48,20 @@ struct AttributedRenderer {
     /// Whether math fences render through MathJax (a web block) instead of
     /// staying code text. Mirrors `Preferences.htmlMathJax`.
     var rendersMath = true
+    /// Whether fenced code blocks are tokenized and colored.
+    var highlightsCode = true
+    /// Shows a line-number gutter beside code blocks.
+    var lineNumbers = false
+    /// Code-block accessory: 0 = none, 1 = language name, 2 = custom.
+    var codeBlockAccessory = 1
+    /// Code token palette name; empty follows the preview theme.
+    var highlightingThemeName = ""
+    /// Whether ` ```mermaid ` fences render as diagrams.
+    var rendersMermaid = false
+    /// Whether Graphviz fences render as diagrams.
+    var rendersGraphviz = false
+    /// Whether a missing local link target is created when clicked.
+    var createsLinkTargets = false
 
     /// Collects the table blocks the render produces. A reference type so the
     /// recursive `append` chain can report them without threading another
@@ -61,8 +75,14 @@ struct AttributedRenderer {
         var blocks: [RenderedPreview.MathBlock] = []
     }
 
+    /// Collects the diagram blocks the render produces (see `TableCollector`).
+    private final class DiagramCollector {
+        var blocks: [RenderedPreview.DiagramBlock] = []
+    }
+
     private let collectedTables = TableCollector()
     private let collectedMath = MathCollector()
+    private let collectedDiagrams = DiagramCollector()
 
     /// Placeholder paragraph font: small enough that the line box is the
     /// attachment's own height instead of adding a text line on top of it.
@@ -87,6 +107,9 @@ struct AttributedRenderer {
         /// The math formulas MathJax renders through WebKit, with their
         /// placeholders.
         var mathBlocks: [MathBlock] = []
+        /// The Mermaid/Graphviz diagrams rendered through WebKit, with their
+        /// placeholders.
+        var diagramBlocks: [DiagramBlock] = []
 
         /// One table handed to the WebKit block view.
         struct TableBlock {
@@ -112,6 +135,16 @@ struct AttributedRenderer {
             var attachment: NSTextAttachment
         }
 
+        /// One diagram handed to the WebKit block view.
+        struct DiagramBlock {
+            var path: AnchorPath
+            var range: NSRange
+            var code: String
+            var language: String?
+            var kind: DiagramPreviewHTML.Kind
+            var attachment: NSTextAttachment
+        }
+
         /// Ranges aligned 1:1 with `paths` (the parser's anchors, in order).
         func anchorRanges(for paths: [AnchorPath]) -> [NSRange?] {
             paths.map { pathRanges[$0] }
@@ -127,6 +160,7 @@ struct AttributedRenderer {
         var pathRanges: [AnchorPath: NSRange] = [:]
         collectedTables.blocks = []
         collectedMath.blocks = []
+        collectedDiagrams.blocks = []
         for (index, element) in elements.enumerated() {
             if index > 0 { result.append(NSAttributedString(string: "\n")) }
             let start = result.length
@@ -138,7 +172,8 @@ struct AttributedRenderer {
             ranges: ranges,
             pathRanges: pathRanges,
             tables: collectedTables.blocks,
-            mathBlocks: collectedMath.blocks
+            mathBlocks: collectedMath.blocks,
+            diagramBlocks: collectedDiagrams.blocks
         )
     }
 
@@ -183,6 +218,16 @@ struct AttributedRenderer {
                     path: path,
                     to: result
                 )
+            } else if let diagram = Self.diagramKind(for: language),
+                      (diagram == .mermaid && rendersMermaid)
+                        || (diagram == .graphviz && rendersGraphviz) {
+                appendDiagramBlock(
+                    code: code,
+                    language: language,
+                    kind: diagram,
+                    path: path,
+                    to: result
+                )
             } else {
                 appendCodeBlock(language: language, code: code, to: result)
             }
@@ -212,7 +257,10 @@ struct AttributedRenderer {
             appendList(items, ordered: true, path: path, to: result, pathRanges: &pathRanges)
 
         case .taskList(let items):
-            appendTaskList(items, path: path, to: result, pathRanges: &pathRanges)
+            appendTaskList(items, ordered: false, path: path, to: result, pathRanges: &pathRanges)
+
+        case .orderedTaskList(let items):
+            appendTaskList(items, ordered: true, path: path, to: result, pathRanges: &pathRanges)
 
         case .table(let table):
             appendTable(table, path: path, to: result)
@@ -329,7 +377,11 @@ struct AttributedRenderer {
             let start = result.length
             appendInlines(children, to: result)
             var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: ns(theme.linkColor)]
-            if let url, let linkURL = URL(string: url) { attributes[.link] = linkURL }
+            if let resolved = PreviewLinkResolver.resolve(url, baseURL: baseURL) {
+                attributes[.link] = PreviewLinkResolver.existingTarget(for: resolved)
+            } else if let url, let linkURL = URL(string: url) {
+                attributes[.link] = linkURL
+            }
             result.addAttributes(attributes, range: NSRange(location: start, length: result.length - start))
 
         case .image(let url, let alt):
@@ -490,6 +542,7 @@ struct AttributedRenderer {
 
     private func appendTaskList(
         _ items: [ListItem],
+        ordered: Bool,
         path: AnchorPath,
         to result: NSMutableAttributedString,
         pathRanges: inout [AnchorPath: NSRange]
@@ -497,7 +550,7 @@ struct AttributedRenderer {
         for (index, item) in items.enumerated() {
             let itemPath = path + [index]
             let itemStart = result.length
-            let box = item.isChecked == true ? "☑ " : "☐ "
+            let box = (ordered ? "\(index + 1). " : "") + (item.isChecked == true ? "☑ " : "☐ ")
             result.append(NSAttributedString(
                 string: box,
                 attributes: [
@@ -624,21 +677,182 @@ struct AttributedRenderer {
         )
     }
 
-    // MARK: - Code block
+    // MARK: - Diagrams
 
-    private func appendCodeBlock(language: String?, code: String, to result: NSMutableAttributedString) {
+    /// Whether a code-block language renders as a diagram. `nil` leaves the
+    /// block as code.
+    static func diagramKind(for language: String?) -> DiagramPreviewHTML.Kind? {
+        switch language?.lowercased() {
+        case "mermaid": return .mermaid
+        case "dot", "graphviz", "circo", "fdp", "neato", "osage", "twopi": return .graphviz
+        default: return nil
+        }
+    }
+
+    private func appendDiagramBlock(
+        code: String,
+        language: String?,
+        kind: DiagramPreviewHTML.Kind,
+        path: AnchorPath,
+        to result: NSMutableAttributedString
+    ) {
+        let attachment = DiagramPreviewHTML.Attachment(
+            code: code,
+            kind: kind,
+            language: language ?? kind.rawValue,
+            reservedHeight: mathHeights[path]
+                ?? tableHeights[path]
+                ?? DiagramPreviewHTML.estimatedHeight(kind: kind, code: code, zoom: zoom)
+        )
         let style = NSMutableParagraphStyle()
-        style.headIndent = 8
-        style.firstLineHeadIndent = 8
+        style.paragraphSpacingBefore = 8
+        style.paragraphSpacing = 8
+        let start = result.length
         result.append(NSAttributedString(
-            string: code + (code.hasSuffix("\n") ? "" : "\n"),
+            string: "\u{FFFC}\n",
             attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: baseFontSize * 0.9, weight: .regular),
-                .foregroundColor: ns(theme.codeTextColor),
-                .backgroundColor: ns(theme.codeBackgroundColor),
+                .attachment: attachment,
+                .font: Self.placeholderFont,
                 .paragraphStyle: style
             ]
         ))
+        collectedDiagrams.blocks.append(
+            RenderedPreview.DiagramBlock(
+                path: path,
+                range: NSRange(location: start, length: 1),
+                code: code,
+                language: language,
+                kind: kind,
+                attachment: attachment
+            )
+        )
+    }
+
+    // MARK: - Code block
+
+    private struct CodePalette {
+        var keyword: NSColor
+        var string: NSColor
+        var comment: NSColor
+        var number: NSColor
+    }
+
+    private func appendCodeBlock(language: String?, code: String, to result: NSMutableAttributedString) {
+        let palette = CodeHighlightTheme.palette(
+            named: highlightingThemeName,
+            fallback: CodeHighlightTheme.Palette(
+                keyword: theme.codeKeywordColor,
+                string: theme.codeStringColor,
+                comment: theme.codeCommentColor,
+                number: theme.codeNumberColor
+            )
+        )
+        let colors = CodePalette(
+            keyword: ns(palette.keyword),
+            string: ns(palette.string),
+            comment: ns(palette.comment),
+            number: ns(palette.number)
+        )
+        let baseColor = ns(theme.codeTextColor)
+        let background = ns(theme.codeBackgroundColor)
+        let mono = NSFont.monospacedSystemFont(ofSize: baseFontSize * 0.9, weight: .regular)
+        let codeStyle = NSMutableParagraphStyle()
+        codeStyle.headIndent = 8
+        codeStyle.firstLineHeadIndent = 8
+        codeStyle.paragraphSpacingBefore = 4
+        codeStyle.paragraphSpacing = 4
+
+        func attributes(_ color: NSColor, style: NSParagraphStyle = codeStyle) -> [NSAttributedString.Key: Any] {
+            [
+                .font: mono,
+                .foregroundColor: color,
+                .backgroundColor: background,
+                .paragraphStyle: style
+            ]
+        }
+
+        let accessoryLabel: String? = switch codeBlockAccessory {
+        case 1:
+            if let language, !language.isEmpty { language } else { nil }
+        case 2:
+            "Code"
+        default:
+            nil
+        }
+        if let accessoryLabel {
+            let accessoryStyle = NSMutableParagraphStyle()
+            accessoryStyle.headIndent = 12
+            accessoryStyle.firstLineHeadIndent = 12
+            accessoryStyle.paragraphSpacingBefore = 4
+            result.append(NSAttributedString(
+                string: accessoryLabel + "\n",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 11 * zoom, weight: .semibold),
+                    .foregroundColor: ns(theme.secondaryTextColor),
+                    .backgroundColor: background,
+                    .paragraphStyle: accessoryStyle
+                ]
+            ))
+        }
+
+        let displayCode = code.hasSuffix("\n") ? String(code.dropLast()) : code
+        let lines = displayCode.components(separatedBy: "\n")
+        let tokens = highlightsCode
+            ? CodeSyntaxHighlighter.tokenize(displayCode, language: language)
+            : []
+        let nsCode = displayCode as NSString
+        let lineNumberWidth = String(lines.count).count
+        var lineStart = 0
+        for (lineIndex, line) in lines.enumerated() {
+            let lineLength = (line as NSString).length
+            let lineRange = NSRange(location: lineStart, length: lineLength)
+            if lineNumbers {
+                let number = String(format: "%\(lineNumberWidth)d", lineIndex + 1) + " │ "
+                result.append(NSAttributedString(
+                    string: number,
+                    attributes: [
+                        .font: NSFont.monospacedSystemFont(ofSize: baseFontSize * 0.82, weight: .regular),
+                        .foregroundColor: ns(theme.codeCommentColor),
+                        .backgroundColor: background,
+                        .paragraphStyle: codeStyle
+                    ]
+                ))
+            }
+            var cursor = 0
+            for token in tokens where NSIntersectionRange(token.range, lineRange).length > 0 {
+                let localStart = max(token.range.location, lineRange.location) - lineRange.location
+                let localEnd = min(NSMaxRange(token.range), NSMaxRange(lineRange)) - lineRange.location
+                guard localStart < localEnd else { continue }
+                if localStart > cursor {
+                    let plain = nsCode.substring(with: NSRange(
+                        location: lineRange.location + cursor,
+                        length: localStart - cursor
+                    ))
+                    result.append(NSAttributedString(string: plain, attributes: attributes(baseColor)))
+                }
+                let tokenText = nsCode.substring(with: NSRange(
+                    location: lineRange.location + localStart,
+                    length: localEnd - localStart
+                ))
+                let tokenColor: NSColor = switch token.kind {
+                case .keyword: colors.keyword
+                case .string: colors.string
+                case .comment: colors.comment
+                case .number: colors.number
+                }
+                result.append(NSAttributedString(string: tokenText, attributes: attributes(tokenColor)))
+                cursor = localEnd
+            }
+            if cursor < lineLength {
+                let rest = nsCode.substring(with: NSRange(
+                    location: lineRange.location + cursor,
+                    length: lineLength - cursor
+                ))
+                result.append(NSAttributedString(string: rest, attributes: attributes(baseColor)))
+            }
+            result.append(NSAttributedString(string: "\n", attributes: attributes(baseColor)))
+            lineStart = NSMaxRange(lineRange) + 1
+        }
     }
 
     // MARK: - Images

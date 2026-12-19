@@ -65,4 +65,31 @@ final class MathPreviewHTMLTests: XCTestCase {
             MathPreviewHTML.estimatedHeight(isDisplay: true, zoom: 1)
         )
     }
+
+    @MainActor
+    func testPageConfiguresBackslashInlineMathDelimiters() {
+        let page = MathPreviewHTML.page(tex: "x^2", isDisplay: false, theme: .clearness, zoom: 1)
+        XCTAssertTrue(
+            page.contains("inlineMath: [['\\\\(','\\\\)'], ['$','$']]"),
+            "MathJax must process the \\(…\\) delimiters the parser emits"
+        )
+    }
+
+    @MainActor
+    func testDiagramPagesUseBundledScriptsOnly() {
+        let mermaid = DiagramPreviewHTML.page(
+            kind: .mermaid, code: "graph TD; A-->B;", theme: .clearness, zoom: 1
+        )
+        XCTAssertTrue(mermaid.contains("<pre class=\"mermaid\">"))
+        XCTAssertTrue(mermaid.contains("mermaid.initialize"))
+        XCTAssertFalse(mermaid.contains("cdn.jsdelivr.net"))
+
+        let graphviz = DiagramPreviewHTML.page(
+            kind: .graphviz, code: "digraph { a -> b }", theme: .clearness, zoom: 1
+        )
+        XCTAssertTrue(graphviz.contains("renderSVGElement"))
+        XCTAssertTrue(graphviz.contains("digraph { a -> b }"))
+        XCTAssertFalse(graphviz.contains("cdn.jsdelivr.net"))
+    }
+
 }

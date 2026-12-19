@@ -15,6 +15,8 @@ public struct DocumentView: View {
     @State private var scrollSync = ScrollSyncCoordinator()
     @State private var isDropTargeted = false
     @State private var openErrorMessage: String?
+    @State private var exportErrorMessage: String?
+    @State private var batchExportCompletionMessage: String?
 
     /// Protects unsaved edits on window close (the app keeps running with no
     /// window, so a close is as destructive as a quit).
@@ -38,10 +40,21 @@ public struct DocumentView: View {
     /// Bumped whenever the whole buffer is replaced from disk (open/revert),
     /// so the editor clears its undo history alongside the text swap.
     @State private var undoResetGeneration = 0
+    /// Forces the editor to scroll the current selection into view even when
+    /// its range did not change (repeated outline clicks).
+    @State private var selectionScrollGeneration = 0
 
     /// Find/replace state, driven by the Edit > Find menu and the find bar.
     @State private var find = FindController()
     @State private var isShowingFindBar = false
+    @State private var isShowingOutline = false
+    /// Line-start offset table for the outline sidebar, rebuilt once per edit
+    /// instead of rescanning the document on every heading click.
+    @State private var lineOffsetIndex = LineOffsetIndex("")
+    /// Formatted word/character count cached per document text change. The
+    /// bar appears in both panes, so recomputing in each `WordCountBar` body
+    /// scanned the whole document twice on every SwiftUI update.
+    @State private var wordCountText = ""
 
     // Save / open pipeline state.
     @State private var isShowingUnsavedPrompt = false
@@ -59,7 +72,7 @@ public struct DocumentView: View {
     /// Hit area of the draggable divider between the two panes.
     private let dividerHitWidth: CGFloat = 8
 
-    public init(document: MarkdownDocument = MarkdownDocument()) {
+    public init(document: MarkdownDocument = MarkdownDocument(preferences: .shared)) {
         _document = State(initialValue: document)
     }
 
@@ -67,31 +80,67 @@ public struct DocumentView: View {
         attachDocumentChrome(
             GeometryReader { proxy in
                 let showsBoth = editorColumnVisible && previewColumnVisible
-                let available = showsBoth
-                    ? max(0, proxy.size.width - dividerHitWidth)
-                    : proxy.size.width
+                let outlineWidth: CGFloat = 220
+                let outlineSpace = isShowingOutline ? outlineWidth + 1 : 0
+                let available = max(
+                    0,
+                    proxy.size.width - outlineSpace - (showsBoth ? dividerHitWidth : 0)
+                )
                 HStack(spacing: 0) {
+                    if isShowingOutline {
+                        OutlineSidebar(
+                            items: document.renderService.outline,
+                            onSelect: jumpToOutlineItem
+                        )
+                        .frame(width: outlineWidth)
+                        .frame(maxHeight: .infinity)
+                        Rectangle()
+                            .fill(Color(nsColor: .separatorColor))
+                            .frame(width: 1)
+                            .frame(maxHeight: .infinity)
+                    }
                     if preferences.editorOnRight {
-                        previewColumn(available: available, showsBoth: showsBoth)
+                        previewColumn(available: available, showsBoth: showsBoth, wordCountText: wordCountText)
                         if showsBoth {
                             PaneDivider()
                                 .frame(width: dividerHitWidth)
                                 .gesture(dividerGesture(available: available))
                         }
-                        editorColumn(available: available, showsBoth: showsBoth)
+                        editorColumn(available: available, showsBoth: showsBoth, wordCountText: wordCountText)
                     } else {
-                        editorColumn(available: available, showsBoth: showsBoth)
+                        editorColumn(available: available, showsBoth: showsBoth, wordCountText: wordCountText)
                         if showsBoth {
                             PaneDivider()
                                 .frame(width: dividerHitWidth)
                                 .gesture(dividerGesture(available: available))
                         }
-                        previewColumn(available: available, showsBoth: showsBoth)
+                        previewColumn(available: available, showsBoth: showsBoth, wordCountText: wordCountText)
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .navigationTitle(windowTitle)
+            .onChange(of: document.text) { _, newValue in
+                // Render scheduling lives in `MarkdownDocument`; this keeps
+                // scroll sync current even while the editor pane is hidden (for
+                // example reverting from the preview pane). Find matches are
+                // recomputed only while the find bar is visible; otherwise the
+                // scan is deferred until it is opened or a match is requested.
+                scrollSync.textDidChange(newValue)
+                lineOffsetIndex = LineOffsetIndex(newValue)
+                if isShowingFindBar {
+                    find.updateText(newValue)
+                } else {
+                    find.noteTextChanged(newValue)
+                }
+                updateWordCountText(for: newValue)
+            }
+            .onChange(of: preferences.editorWordCountType) { _, _ in
+                updateWordCountText(for: document.text)
+            }
+            .onChange(of: preferences.editorShowWordCount) { _, _ in
+                updateWordCountText(for: document.text)
+            }
             .onChange(of: preferences.editorOnRight) { _, _ in
                 resetSplitIfBothVisible()
             }
@@ -117,6 +166,7 @@ public struct DocumentView: View {
                         preferences: preferences,
                         onTogglePreview: { toggleEditor() },
                         onToggleEditor: { togglePreview() },
+                        onToggleOutline: { toggleOutline() },
                         onExportHTML: { exportHTML() },
                         onManualRender: { document.renderService.parseNow(text: document.text, options: preferences.parseOptions) }
                     )
@@ -143,41 +193,41 @@ public struct DocumentView: View {
     /// The editor column: applies pane visibility, the split share and the
     /// optional width limit.
     @ViewBuilder
-    private func editorColumn(available: CGFloat, showsBoth: Bool) -> some View {
+    private func editorColumn(available: CGFloat, showsBoth: Bool, wordCountText: String) -> some View {
         if editorColumnVisible {
-            editorPane
+            editorPane(available: available, showsBoth: showsBoth, wordCountText: wordCountText)
                 .frame(width: showsBoth ? available * splitRatio : available)
                 .frame(maxHeight: .infinity)
         }
     }
 
     @ViewBuilder
-    private func previewColumn(available: CGFloat, showsBoth: Bool) -> some View {
+    private func previewColumn(available: CGFloat, showsBoth: Bool, wordCountText: String) -> some View {
         if previewColumnVisible {
-            previewPane
+            previewPane(wordCountText: wordCountText)
                 .frame(width: showsBoth ? available * (1 - splitRatio) : available)
                 .frame(maxHeight: .infinity)
         }
     }
 
     @ViewBuilder
-    private var editorPane: some View {
+    private func editorPane(available: CGFloat, showsBoth: Bool, wordCountText: String) -> some View {
         if preferences.editorWidthLimited {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                editorContent
+                editorContent(wordCountText: wordCountText)
                     .frame(maxWidth: preferences.editorMaximumWidth)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            editorContent
+            editorContent(wordCountText: wordCountText)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
     @ViewBuilder
-    private var editorContent: some View {
+    private func editorContent(wordCountText: String) -> some View {
         ScrollSyncPane(
             driver: scrollSync.editor,
             onScroll: { metrics in
@@ -214,20 +264,14 @@ public struct DocumentView: View {
                     selection: editorSelection,
                     onSelectionChange: { editorSelection = $0 },
                     onFindAction: handleFindAction,
-                    undoResetGeneration: undoResetGeneration
+                    undoResetGeneration: undoResetGeneration,
+                    selectionScrollGeneration: selectionScrollGeneration
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onChange(of: document.text) { _, newValue in
-                    // Rendering itself is scheduled by `MarkdownDocument`
-                    // (and skipped when manual render is on); this only keeps
-                    // scroll sync, find matches and word count current.
-                    scrollSync.textDidChange(newValue)
-                    find.updateText(newValue)
-                }
                 .onChange(of: document.renderService.anchors) { _, newAnchors in
                     scrollSync.anchorsDidChange(lines: newAnchors.map(\.line))
                 }
-                WordCountBar(documents: text, preferences: preferences)
+                WordCountBar(text: wordCountText)
                     .frame(height: preferences.editorShowWordCount ? 28 : 0)
                     .opacity(preferences.editorShowWordCount ? 1 : 0)
             }
@@ -305,7 +349,7 @@ public struct DocumentView: View {
     }
 
     @ViewBuilder
-    private var previewPane: some View {
+    private func previewPane(wordCountText: String) -> some View {
         VStack(spacing: 0) {
             PreviewPane(
                 elements: document.renderService.elements,
@@ -346,11 +390,18 @@ public struct DocumentView: View {
                 onDragTargetingChanged: { isDropTargeted = $0 },
                 usesTextSurface: preferences.previewUsesTextSurface
             )
-            WordCountBar(documents: text, preferences: preferences)
+            WordCountBar(text: wordCountText)
                 .frame(height: preferences.editorShowWordCount ? 28 : 0)
                 .opacity(preferences.editorShowWordCount ? 1 : 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func updateWordCountText(for text: String) {
+        wordCountText = WordCountBar.formattedText(
+            for: text,
+            type: preferences.editorWordCountType
+        )
     }
 
     /// The draggable divider between two visible panes.
@@ -391,6 +442,30 @@ public struct DocumentView: View {
                     }
                 }
                 .frame(width: 0, height: 0)
+            }
+            .alert(
+                "Export Failed",
+                isPresented: Binding(
+                    get: { exportErrorMessage != nil },
+                    set: { if !$0 { exportErrorMessage = nil } }
+                ),
+                presenting: exportErrorMessage
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { message in
+                Text(message)
+            }
+            .alert(
+                "Batch Export Complete",
+                isPresented: Binding(
+                    get: { batchExportCompletionMessage != nil },
+                    set: { if !$0 { batchExportCompletionMessage = nil } }
+                ),
+                presenting: batchExportCompletionMessage
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { message in
+                Text(message)
             }
             .alert(
                 "Unable to Open File",
@@ -446,7 +521,7 @@ public struct DocumentView: View {
                 Text("“\(url.lastPathComponent)” was modified by another program. What do you want to do?")
             }
             .onReceive(NotificationCenter.default.publisher(for: .openDocumentFiles)) { _ in
-                guard windowReference.window?.isKeyWindow ?? true else { return }
+                guard let window = windowReference.window, window.isKeyWindow else { return }
                 openPendingFile()
             }
             .modifier(DocumentCommandReceiver(
@@ -457,6 +532,7 @@ public struct DocumentView: View {
                 revertDocument: revertDocument,
                 toggleEditor: toggleEditor,
                 togglePreview: togglePreview,
+                toggleOutline: toggleOutline,
                 toggleToolbar: {
                     windowReference.window?.toolbar?.isVisible.toggle()
                 },
@@ -472,10 +548,16 @@ public struct DocumentView: View {
                 formatCommand: applyFormatCommand,
                 exportHTML: exportHTML,
                 exportPDF: exportPDF,
+                batchExportHTML: { batchExport(.html) },
+                batchExportPDF: { batchExport(.pdf) },
                 printDocument: printDocument,
                 copyHTML: copyHTML,
                 openRecent: { url in openDocument(at: url) },
-                isActive: { windowReference.window?.isKeyWindow ?? true }
+                isActive: {
+                    guard let window = windowReference.window else { return false }
+                    if let key = NSApp.keyWindow { return window === key }
+                    return window.isMainWindow
+                }
             ))
             .onChange(of: preferences.markdownManualRender) { _, isManual in
                 // Leaving manual mode catches the preview up with the buffer.
@@ -513,9 +595,14 @@ public struct DocumentView: View {
                 }
                 RecentDocumentsStore.shared.pruneMissing()
                 scrollSync.textDidChange(document.text)
+                lineOffsetIndex = LineOffsetIndex(document.text)
+                updateWordCountText(for: document.text)
                 document.renderService.parseNow(text: document.text, options: preferences.parseOptions)
                 scrollSync.anchorsDidChange(lines: document.renderService.anchors.map(\.line))
                 openPendingFile()
+                while DocumentOpenQueue.shared.hasPending {
+                    if !DocumentSession.shared.requestNewWindow() { break }
+                }
             }
             .onDisappear {
                 DocumentSession.shared.unregister(id: windowID)
@@ -575,6 +662,17 @@ public struct DocumentView: View {
             splitRatio = 0.5
         }
     }
+    private func toggleOutline() {
+        isShowingOutline.toggle()
+    }
+
+    /// Moves the editor caret to an outline heading's line and reveals it.
+    private func jumpToOutlineItem(_ item: DocumentOutlineItem) {
+        let length = (document.text as NSString).length
+        let offset = lineOffsetIndex.utf16Offset(forLine: item.line)
+        editorSelection = NSRange(location: min(max(0, offset), length), length: 0)
+        selectionScrollGeneration &+= 1
+    }
 
 
 
@@ -609,7 +707,7 @@ public struct DocumentView: View {
                 conflictURL = url
                 isShowingConflictAlert = true
             } else {
-                openErrorMessage = "The document couldn’t be saved."
+                openErrorMessage = String(localized: "The document couldn’t be saved.")
             }
         }
     }
@@ -641,7 +739,10 @@ public struct DocumentView: View {
                 scrollSync.editor.applyOffsetY?(0)
                 scrollSync.preview.applyOffsetY?(0)
             } catch {
-                openErrorMessage = "“\(url.lastPathComponent)” couldn’t be read as text."
+                openErrorMessage = String(
+                    format: String(localized: "“%@” couldn’t be read as text."),
+                    url.lastPathComponent
+                )
             }
         }
     }
@@ -692,7 +793,7 @@ public struct DocumentView: View {
             panel.allowedContentTypes = types
         }
         panel.nameFieldStringValue = document.displayTitle + ".md"
-        guard let window = NSApp.keyWindow else {
+        guard let window = windowReference.window ?? NSApp.keyWindow else {
             completion(false)
             return
         }
@@ -718,7 +819,7 @@ public struct DocumentView: View {
             panel.allowedContentTypes = types
         }
         panel.allowsMultipleSelection = false
-        guard let window = NSApp.keyWindow else { return }
+        guard let window = windowReference.window ?? NSApp.keyWindow else { return }
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             openDocument(at: url)
@@ -741,9 +842,17 @@ public struct DocumentView: View {
 
     /// Opens the file the Finder handed to the app ("Open With", double-click,
     /// a drop onto the Dock icon, or the CLI). Each new window takes one.
+    /// Only a blank, unedited buffer consumes a queued file; any other window
+    /// asks for a fresh window so the URL is never lost or forced onto a dirty
+    /// buffer.
     private func openPendingFile() {
+        guard DocumentOpenQueue.shared.hasPending else { return }
+        guard document.isBlankAndUnedited else {
+            DocumentSession.shared.requestNewWindow()
+            return
+        }
         guard let url = DocumentOpenQueue.shared.takeFirst() else { return }
-        _ = openDocument(at: url)
+        _ = replaceDocument(with: url)
     }
 
     /// Loads `url` into the current document, replacing its contents. If the
@@ -764,7 +873,10 @@ public struct DocumentView: View {
         do {
             try document.load(from: url)
         } catch {
-            openErrorMessage = "“\(url.lastPathComponent)” couldn’t be read as text."
+            openErrorMessage = String(
+                format: String(localized: "“%@” couldn’t be read as text."),
+                url.lastPathComponent
+            )
             return false
         }
         undoResetGeneration += 1
@@ -780,14 +892,22 @@ public struct DocumentView: View {
 
     private func exportHTML() {
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.init(filenameExtension: "html")!]
+        panel.allowedContentTypes = [.html]
         panel.nameFieldStringValue = "\(document.displayTitle).html"
 
         // Export options: base styles and syntax highlighting are toggled
         // independently.
-        let includeStyles = NSButton(checkboxWithTitle: "Include styles", target: nil, action: nil)
+        let includeStyles = NSButton(
+            checkboxWithTitle: String(localized: "Include styles"),
+            target: nil,
+            action: nil
+        )
         includeStyles.state = .on
-        let includeHighlighting = NSButton(checkboxWithTitle: "Include syntax highlighting", target: nil, action: nil)
+        let includeHighlighting = NSButton(
+            checkboxWithTitle: String(localized: "Include syntax highlighting"),
+            target: nil,
+            action: nil
+        )
         includeHighlighting.state = .on
         let accessory = NSStackView(views: [includeStyles, includeHighlighting])
         accessory.orientation = .vertical
@@ -795,46 +915,119 @@ public struct DocumentView: View {
         accessory.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
         panel.accessoryView = accessory
 
-        guard let window = NSApp.keyWindow else { return }
+        guard let window = windowReference.window ?? NSApp.keyWindow else { return }
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
-            try? ExportService.exportHTML(
-                text: document.text,
-                title: document.displayTitle,
-                theme: preferences.previewTheme,
-                parser: document.parser,
-                options: preferences.parseOptions,
-                to: url,
-                inlineStyles: includeStyles.state == .on,
-                highlighting: includeHighlighting.state == .on
-            )
+            do {
+                try ExportService.exportHTML(
+                    text: document.text,
+                    title: document.displayTitle,
+                    theme: preferences.previewTheme,
+                    parser: document.parser,
+                    options: preferences.parseOptions,
+                    to: url,
+                    inlineStyles: includeStyles.state == .on,
+                    highlighting: includeHighlighting.state == .on
+                )
+            } catch {
+                exportErrorMessage = error.localizedDescription
+            }
         }
     }
 
     private func exportPDF() {
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.init(filenameExtension: "pdf")!]
+        panel.allowedContentTypes = [.pdf]
         panel.nameFieldStringValue = "\(document.displayTitle).pdf"
-        guard let window = NSApp.keyWindow else { return }
+        guard let window = windowReference.window ?? NSApp.keyWindow else { return }
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
-            ExportService.exportPDF(
-                text: document.text,
-                title: document.displayTitle,
-                theme: preferences.previewTheme,
-                options: preferences.parseOptions,
-                to: url
-            )
+            do {
+                try ExportService.exportPDF(
+                    text: document.text,
+                    title: document.displayTitle,
+                    theme: preferences.previewTheme,
+                    parser: document.parser,
+                    options: preferences.parseOptions,
+                    pageOptions: preferences.pdfPageOptions,
+                    to: url
+                )
+            } catch {
+                exportErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Prompts for one or more Markdown files and a destination folder, then
+    /// exports the whole batch in the requested format.
+    private func batchExport(_ format: BatchExportFormat) {
+        guard let window = windowReference.window ?? NSApp.keyWindow else { return }
+        let openPanel = NSOpenPanel()
+        let types = markdownUTTypes
+        if !types.isEmpty {
+            openPanel.allowedContentTypes = types
+        }
+        openPanel.allowsMultipleSelection = true
+        openPanel.canChooseFiles = true
+        openPanel.canChooseDirectories = false
+        openPanel.beginSheetModal(for: window) { openResponse in
+            guard openResponse == .OK, !openPanel.urls.isEmpty else { return }
+            let files = openPanel.urls
+            let directoryPanel = NSOpenPanel()
+            directoryPanel.canChooseDirectories = true
+            directoryPanel.canChooseFiles = false
+            directoryPanel.allowsMultipleSelection = false
+            directoryPanel.prompt = String(localized: "Export")
+            directoryPanel.beginSheetModal(for: window) { directoryResponse in
+                guard directoryResponse == .OK, let directory = directoryPanel.url else { return }
+                do {
+                    let result = try BatchExportService.export(
+                        files: files,
+                        to: directory,
+                        format: format,
+                        theme: preferences.previewTheme,
+                        parser: document.parser,
+                        options: preferences.parseOptions,
+                        pageOptions: preferences.pdfPageOptions,
+                        inlineStyles: true,
+                        highlighting: preferences.htmlSyntaxHighlighting
+                    )
+                    if let firstFailure = result.failures.first {
+                        batchExportCompletionMessage = String(
+                            format: String(localized: "Exported %1$lld of %2$lld files. %3$@: %4$@"),
+                            Int64(result.exportedURLs.count),
+                            Int64(result.totalCount),
+                            firstFailure.sourceURL.lastPathComponent,
+                            firstFailure.message
+                        )
+                    } else {
+                        batchExportCompletionMessage = String(
+                            format: String(localized: "Exported %lld files."),
+                            Int64(result.exportedURLs.count)
+                        )
+                    }
+                } catch {
+                    exportErrorMessage = error.localizedDescription
+                }
+            }
         }
     }
 
     private func printDocument() {
-        ExportService.print(
-            text: document.text,
-            title: document.displayTitle,
-            theme: preferences.previewTheme,
-            options: preferences.parseOptions
-        )
+        do {
+            try ExportService.print(
+                text: document.text,
+                title: document.displayTitle,
+                theme: preferences.previewTheme,
+                parser: document.parser,
+                options: preferences.parseOptions,
+                pageOptions: preferences.pdfPageOptions
+            )
+        } catch ExportService.ExportError.cancelled {
+            // Closing the print panel is not an error.
+        } catch {
+            exportErrorMessage = error.localizedDescription
+        }
     }
 
     private func copyHTML() {
@@ -926,6 +1119,13 @@ struct PreviewPane: View {
                 zoom: zoom,
                 fontName: fontName,
                 rendersMath: rendersMath,
+                highlightsCode: highlightsCode,
+                lineNumbers: lineNumbers,
+                codeBlockAccessory: codeBlockAccessory,
+                highlightingThemeName: highlightingThemeName,
+                rendersMermaid: rendersMermaid,
+                rendersGraphviz: rendersGraphviz,
+                createsLinkTargets: createsLinkTargets,
                 contentInsets: contentInsets,
                 onScroll: onScroll,
                 onPreviewAnchors: onPreviewAnchors,
@@ -946,6 +1146,9 @@ struct PreviewPane: View {
                 theme: theme,
                 baseURL: baseURL,
                 highlightsCode: highlightsCode,
+                lineNumbers: lineNumbers,
+                codeBlockAccessory: codeBlockAccessory,
+                highlightingThemeName: highlightingThemeName,
                 rendersMath: rendersMath,
                 rendersMermaid: rendersMermaid,
                 rendersGraphviz: rendersGraphviz,
@@ -997,6 +1200,7 @@ private struct DocumentCommandReceiver: ViewModifier {
     let revertDocument: () -> Void
     let toggleEditor: () -> Void
     let togglePreview: () -> Void
+    let toggleOutline: () -> Void
     let toggleToolbar: () -> Void
     let setSplitRatio: (Double) -> Void
     let renderDocument: () -> Void
@@ -1004,6 +1208,8 @@ private struct DocumentCommandReceiver: ViewModifier {
     let formatCommand: (String) -> Void
     let exportHTML: () -> Void
     let exportPDF: () -> Void
+    let batchExportHTML: () -> Void
+    let batchExportPDF: () -> Void
     let printDocument: () -> Void
     let copyHTML: () -> Void
     let openRecent: (URL) -> Void
@@ -1063,6 +1269,10 @@ private struct DocumentCommandReceiver: ViewModifier {
                 guard isActive() else { return }
                 togglePreview()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleOutline)) { _ in
+                guard isActive() else { return }
+                toggleOutline()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .toggleToolbar)) { _ in
                 guard isActive() else { return }
                 toggleToolbar()
@@ -1101,6 +1311,14 @@ private struct DocumentCommandReceiver: ViewModifier {
                 guard isActive() else { return }
                 exportPDF()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .batchExportHTMLRequest)) { _ in
+                guard isActive() else { return }
+                batchExportHTML()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .batchExportPDFRequest)) { _ in
+                guard isActive() else { return }
+                batchExportPDF()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .printDocumentRequest)) { _ in
                 guard isActive() else { return }
                 printDocument()
@@ -1115,28 +1333,41 @@ private struct DocumentCommandReceiver: ViewModifier {
 // MARK: - Word count bar
 
 struct WordCountBar: View {
-    let documents: String
-    let preferences: Preferences
+    let text: String
 
-    private var words: Int { documents.wordCount }
-    private var characters: Int { documents.count }
-    private var charactersNoSpaces: Int { documents.characterCountNoSpaces }
-
-    private var wordCountText: String {
-        switch preferences.editorWordCountType {
-        case 1: "\(characters) characters"
-        case 2: "\(charactersNoSpaces) characters (no spaces)"
-        default: "\(words) words"
+    /// Formats the selected count for `text`. Computed once by the document
+    /// view when the text or preference changes, then shared by both panes'
+    /// bars, so the selected statistic is scanned only once per edit.
+    static func formattedText(for text: String, type: Int) -> String {
+        switch type {
+        case 1:
+            return String(
+                format: String(localized: "%lld characters"),
+                Int64(text.count)
+            )
+        case 2:
+            return String(
+                format: String(localized: "%lld characters (no spaces)"),
+                Int64(text.characterCountNoSpaces)
+            )
+        default:
+            return String(
+                format: String(localized: "%lld words"),
+                Int64(text.wordCount)
+            )
         }
     }
 
     var body: some View {
         HStack {
             Spacer()
-            Text(wordCountText)
+            Text(text)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Document Statistics"))
+        .accessibilityValue(Text(text))
     }
 }

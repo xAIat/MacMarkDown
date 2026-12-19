@@ -204,7 +204,13 @@ struct MarkdownView: View, Equatable {
 
         case .taskList(let items):
             anchored(
-                taskListView(items: items, path: path, indexByPath: indexByPath),
+                taskListView(items: items, ordered: false, path: path, indexByPath: indexByPath),
+                path: path, indexByPath: indexByPath
+            )
+
+        case .orderedTaskList(let items):
+            anchored(
+                taskListView(items: items, ordered: true, path: path, indexByPath: indexByPath),
                 path: path, indexByPath: indexByPath
             )
 
@@ -290,12 +296,18 @@ struct MarkdownView: View, Equatable {
     @ViewBuilder
     private func taskListView(
         items: [ListItem],
+        ordered: Bool,
         path: AnchorPath,
         indexByPath: [AnchorPath: Int]
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .top, spacing: 8) {
+                    if ordered {
+                        Text("\(index + 1).")
+                            .font(previewTextFont(named: fontName, size: 14, weight: .semibold))
+                            .foregroundStyle(theme.secondaryTextColor)
+                    }
                     Image(systemName: item.isChecked == true ? "checkmark.square.fill" : "square")
                         .foregroundStyle(theme.taskListColor)
                         .font(.system(size: 14))

@@ -55,7 +55,7 @@ macOS 26 与 Swift 6.4 为 Apple 的开发生态开启了新纪元：SwiftUI、O
 │  │                      视图层（VIEW LAYER）                     │    │
 │  │  ┌───────────────────────────────┐  ┌──────────────────────┐ │    │
 │  │  │ DocumentView                  │  │ ToolbarView          │ │    │
-│  │  │ 分屏 · 查找栏 · 字数统计 ·     │◀─│ 格式化操作 ·         │ │    │
+│  │  │ 分屏 · 大纲 · 查找栏 ·         │◀─│ 格式化操作 ·         │ │    │
 │  │  │ 滚动同步协调                   │  │ 列表 · 引用          │ │    │
 │  │  ├───────────────┬───────────────┤  └──────────────────────┘ │    │
 │  │  │ Markdown      │ PreviewPane   │      ┌───────────────┐     │    │
@@ -126,16 +126,19 @@ macOS 26 与 Swift 6.4 为 Apple 的开发生态开启了新纪元：SwiftUI、O
 | `ScriptableDocument` | `Document/` | AppleScript 桥（`MacMarkDown.sdef`） |
 | `UnsavedChangesGuard` | `Document/` | 在关窗或退出时保护未保存的修改 |
 | `FrontMatter` | `Document/` | 用 Yams 提取 YAML front matter |
-| `DocumentView` | `UI/Shared/Document` | 分屏布局、工具栏、查找栏、字数统计、滚动同步协调 |
+| `DocumentView` | `UI/Shared/Document` | 分屏布局、工具栏、查找栏、字数统计、大纲开关、滚动同步协调 |
+| `DocumentOutline` / `OutlineSidebar` | `Markdown/`、`UI/Shared/Document` | 解析时收集的标题大纲、缓存的 `LineOffsetIndex` 行映射，以及跳转到标题行的大纲侧栏 |
+| `MarkdownIncrementalParser` | `Markdown/` | 在编辑之间复用已解析的顶层块；遇到全局特性时回退全量解析 |
 | `MarkdownEditorView` | `UI/macOS/Editor` | TextKit 2 编辑面（布局片段、行号槽、智能编辑） |
 | `MarkdownPreviewSurface` | `UI/macOS/Preview` | 基于 `AttributedRenderer` 输出的只读 TextKit 2 预览 |
 | `PreviewWebBlockView` | `UI/macOS/Preview` | 用于表格与 MathJax 公式的 `WKWebView` 块 |
 | `MarkdownView` | `UI/Shared/Preview` | 纯 SwiftUI 元素树预览（回退路径） |
-| `Preferences` | `Stores/` | `@Observable`、基于 `UserDefaults` 的五个面板设置 |
+| `Preferences` | `Stores/` | `@Observable`、基于 `UserDefaults` 的六个面板设置 |
 | `RenderService` | `Services/Preview` | 防抖的解析/渲染协调器；发布元素、锚点与 HTML 片段 |
 | `ScrollSyncService` / `ScrollSyncCoordinator` | `Services/ScrollSync` | 配对编辑器与预览锚点并映射偏移 |
-| `ExportService` | `Services/Export` | 文件、剪贴板、打印与 PDF 导出 |
-| `PlugInManager` | `Services/PlugIn` | 将 `.macmarkdown-plugin` 包载入插件菜单 |
+| `ExportService`、`PDFPageOptions`、`BatchExportService` | `Services/Export` | 文件、剪贴板、打印与 PDF 导出（支持页眉页脚模板），以及批量 HTML/PDF 导出 |
+| `PlugInManager` | `Services/PlugIn` | 载入经签名、带 API 版本校验的 `.macmarkdown-plugin` 包，提供元数据与可选设置视图 |
+| `UpdateConfiguration` | `Services/Updates` | 启动更新器前校验 Sparkle 的 `SUFeedURL` / `SUPublicEDKey` |
 | `TerminalUtility` | `Tools/` | 将 `macmarkdown` CLI 安装到 `/usr/local/bin` |
 
 ## 6. 数据流
@@ -155,7 +158,7 @@ MarkdownDocument.updateText(_:)  ◀────────────（唯�
 RenderService.scheduleRender(text:options:)   （防抖 300 ms；取消过期工作）
         │
         ▼
-MarkdownParser.parseDocument → ParsedDocument([MarkdownElement], [DocumentAnchor])
+MarkdownParser.parseDocument → ParsedDocument([MarkdownElement], [DocumentAnchor], [DocumentOutlineItem])
         │ 被观察
         ▼
 PreviewPane
@@ -167,9 +170,12 @@ PreviewPane
 ```
 
 - `MarkdownEditorView` 是直写（write-through）面：击键立即写入 `MarkdownDocument.text`；任何瞬时编辑器局部状态都不参与渲染。
+- `RenderService` 在发布元素与锚点的同时发布解析得到的大纲；点击大纲行会移动编辑器选区，从而走正常的同步滚动路径。
 - 所有跨窗格同步（至少在滚动位置层面）都经 `ScrollSyncCoordinator`，绝不使用全局共享量。
 - 偏好单向流入渲染：`Preferences` → `RenderService` 选项与 `Theme` → 预览和导出；预览从不反向修改设置。
 - 导出经 `ExportService` 读取同一份解析输出（见 RFC-002 §9）。
+- `RenderService` 持有 `MarkdownIncrementalParser`，缓存顶层分段，并在文本与选项完全相同时跳过解析；遇到任何全局特性（front matter、脚注、数学公式、TOC、链接引用定义、多行 HTML）都会回退全量解析，确保输出一致。
+- `DocumentView` 每次编辑用 `LineOffsetIndex` 索引行首，使大纲跳转只需一次查表。
 
 ## 7. 用 @Observable 管理状态
 
@@ -253,5 +259,5 @@ public final class RenderService: @unchecked Sendable {
 
 1. `MarkdownDocument` 应采纳 SwiftUI 的 `FileDocument` 值语义，还是保留 `@Observable` 会话模型——毕竟 `DocumentSession` 与 `UnsavedChangesGuard` 依赖当前的显式打开/保存管线？
 2. 编辑器应保留 TextKit 2 的 `NSTextView` 桥以获取光标与锚点坐标，还是纯 SwiftUI 编辑面已经能提供滚动同步所需的测量精度？
-3. 整文档重解析是否能长期保持在预算内（见 RFC-002 §10），还是 v2 应引入增量解析？
+3. ~~整文档重解析是否能长期保持在预算内，还是 v2 应引入增量解析？~~ **已解决：** `MarkdownIncrementalParser` 缓存未变的顶层分段，`RenderService` 跳过相同的重复解析；性能基准位于 `PerformanceTests` 与 `scripts/benchmark.sh`。
 4. `Preferences` 是否需要批量写入以支持多窗口实时更新，还是在目标文档规模下即时 `UserDefaults` 直写已足够？

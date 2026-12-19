@@ -45,17 +45,17 @@ plug-ins can all be extended from the app's data directory.
 | UI framework | SwiftUI; AppKit only behind thin `NSViewRepresentable` wrappers for the text surfaces and web blocks |
 | Editor | Custom TextKit 2 view (`MarkdownTextView`): `NSTextContentStorage` → custom layout manager → `NSTextContainer`, viewport layout with per-fragment views, IME, selection, formatting, smart editing, accessibility |
 | Preview | Read-only instance of the same TextKit 2 surface, plus isolated per-block `WKWebView`s for tables and MathJax formulas; native code syntax highlighting |
-| Markdown parsing | `swift-markdown` (Apple) for the document tree; one parse tree feeds preview, export and scroll anchors |
+| Markdown parsing | `swift-markdown` (Apple) for the document tree; one parse tree feeds preview, export, outline and scroll anchors; unchanged top-level blocks are cached for incremental parses |
 | Front matter | `Yams` |
 | State management | Observation (`@Observable`, `@MainActor`); `Preferences` backed by `UserDefaults` |
-| Settings | SwiftUI `Settings` scene with five panes: General, Markdown, Editor, HTML, Terminal |
+| Settings | SwiftUI `Settings` scene with six panes: General, Markdown, Editor, HTML, Terminal, Plug-ins |
 | Document model | `MarkdownDocument` owns text, front matter and dirty state; a session registry routes each document to its own window; opt-in debounced auto-save |
-| Export | AST → HTML renderer; HTML, PDF (print pipeline), print, copy HTML |
+| Export | AST → HTML renderer; HTML, PDF (print pipeline, page header/footer templates), batch HTML/PDF, print, copy HTML |
 | Scroll sync | Anchor-based `ScrollSyncService`; editor → preview by default, optional bidirectional mode |
 | CLI | `macmarkdown` companion tool (`/usr/local/bin`), installable from Settings ▸ Terminal |
 | URL scheme | `x-macmarkdown://open?url=…` |
 | Scripting | AppleScript via the bundled `MacMarkDown.sdef` (`text` read/write, `html` read-only) |
-| Plug-ins | Bundles in `~/Library/Application Support/MacMarkDown/PlugIns` implementing `MacMarkDownPlugIn` |
+| Plug-ins | Code-signed, API-versioned bundles in `~/Library/Application Support/MacMarkDown/PlugIns` implementing `MacMarkDownPlugIn` and optionally `MacMarkDownConfigurablePlugIn` |
 | Look and feel | Editor themes (`*.style`), preview styles (`*.css`), HTML templates |
 | Bundle identifier | `com.xaiat.MacMarkDown` |
 | Localization | 21 locales, including Simplified (`zh-Hans`) and Traditional (`zh-Hant`) Chinese |
@@ -69,8 +69,14 @@ plug-ins can all be extended from the app's data directory.
 - Split editor + live preview; editor on the left or right; resizable panes; optional
   maximum text width.
 - Formatting toolbar and Format menu: paragraph and H1–H6, bold, italic, inline code,
-  strikethrough, underline, highlight, comment, unordered/ordered lists, blockquote,
-  code block, link, image, indent/unindent, new paragraph.
+  strikethrough, underline, highlight, comment, unordered/ordered/task lists,
+  blockquote, code block, horizontal rule, link, image, indent/unindent, new paragraph.
+- Outline sidebar (View > Toggle Outline, ⌥⌘O) listing every heading in document
+  order; selecting a heading moves the caret to its line and scrolls the editor and
+  preview there. Line offsets are indexed per edit and the parser reuses unchanged
+  top-level blocks between edits.
+- VoiceOver labels, values and hints on toolbar controls, outline rows, find bar,
+  word count and settings fields.
 - Smart editing, each behavior individually configurable: matching-character
   completion for ASCII brackets/quotes and CJK punctuation pairs, selection wrapping,
   paired-character deletion, list/blockquote/indented-line continuation on Return,
@@ -117,12 +123,17 @@ plug-ins can all be extended from the app's data directory.
 ### 3.4 Export and printing
 
 - Export HTML, optionally with inline styles and code highlighting.
-- Export PDF through the print pipeline; print.
+- Export PDF through the print pipeline with customizable header/footer templates
+  (`{title}`, `{page}`, `{pages}`, `{date}`); print with the same templates.
+- Batch export multiple Markdown files to HTML or PDF, with progress callbacks,
+  per-file failure results and non-overwriting unique file names.
 - Copy rendered HTML to the clipboard.
+- Automatic updates through Sparkle when a build provides an HTTPS `SUFeedURL`
+  feed and EdDSA public key (`SUFeedURL` / `SUPublicEDKey`).
 
 ### 3.5 Settings
 
-Five panes, all stored in `UserDefaults` and observed through `Preferences`:
+Six panes, all stored in `UserDefaults` and observed through `Preferences`:
 
 - **General** — launch behavior, update preferences (including the pre-release
   channel), link-target creation.
@@ -137,11 +148,17 @@ Five panes, all stored in `UserDefaults` and observed through `Preferences`:
   MathJax and inline math, Mermaid, Graphviz, preview font, zoom, default directory
   for relative links.
 - **Terminal** — install or remove the `macmarkdown` command-line tool.
+- **Plug-ins** — installed plug-in metadata (name, version, identifier, API version),
+  configurable plug-in settings sheets, and rejected bundles with reasons.
 
 ### 3.6 Extensibility and automation
 
-- Plug-in bundles in the app's `PlugIns` directory that adopt the
-  `MacMarkDownPlugIn` protocol and appear as menu commands.
+- Code-signed, API-versioned plug-in bundles in the app's `PlugIns` directory that
+  adopt `MacMarkDownPlugIn` and appear as menu commands. Bundles may declare
+  `MacMarkDownPlugInAPIVersion` (default 1); newer versions are rejected with a
+  reported reason. `MacMarkDownConfigurablePlugIn` supplies an optional settings view.
+- Sparkle automatic updates with a testable `UpdateConfiguration` validator that hides
+  the updater when the feed URL or public key is missing, insecure, or a placeholder.
 - AppleScript support through the bundled scripting definition: the focused
   document's `text` (read/write) and `html` (read-only), plus the standard suite.
 - `x-macmarkdown://open?url=…` URL scheme for other apps and tools.
@@ -156,7 +173,7 @@ Five panes, all stored in `UserDefaults` and observed through `Preferences`:
 | 1 | Foundation | Project scaffold, app/window/document model, split `DocumentView`, editor and preview surfaces, basic parse → render, open/save/auto-save | A Markdown file opens, edits, saves, and shows a live preview |
 | 2 | Rendering | Full rendering pipeline (RFC-002), extension toggles, themes/styles/templates, MathJax/Mermaid/Graphviz blocks, export | Every supported Markdown extension and block type is covered by rendering tests, and the preview and HTML export agree on the same parse tree |
 | 3 | Editor | TextKit 2 surface: viewport layout, selection, IME, undo, standard editing commands, accessibility, gutter, invisibles | The editor passes its behavior suites (editing, IME, selection, accessibility) and remains responsive on 10k+ line documents |
-| 4 | Advanced | Formatting toolbar and commands, smart editing, syntax highlighting, word count, find & replace, drag and drop, scroll sync, export UI, Settings panes | The complete daily editing workflow is available, and every formatting command and smart-editing behavior has unit tests |
+| 4 | Advanced | Formatting toolbar and commands, outline sidebar, smart editing, syntax highlighting, word count, find & replace, drag and drop, scroll sync, export UI, Settings panes | The complete daily editing workflow is available, and every formatting command and smart-editing behavior has unit tests |
 | 5 | Polish | CLI, URL scheme, AppleScript, plug-ins, 21-locale localization, performance passes, documentation | The app is ready for daily use as a primary Markdown editor |
 
 Each phase ends when its own acceptance tests and documented criteria pass.

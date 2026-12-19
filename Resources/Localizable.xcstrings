@@ -1,6 +1,134 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld characters": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个字符"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個字元"
+          }
+        }
+      }
+    },
+    "%lld characters (no spaces)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个字符（不含空格）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個字元（不含空格）"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld"
+          }
+        }
+      }
+    },
+    "%lld words": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個詞"
+          }
+        }
+      }
+    },
+    "* (Asterisk)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "*（星号）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "*（星號）"
+          }
+        }
+      }
+    },
+    "+ (Plus)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+（加号）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+（加號）"
+          }
+        }
+      }
+    },
+    "- (Hyphen)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-（连字符）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-（連字號）"
+          }
+        }
+      }
+    },
+    "API %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API %lld"
+          }
+        }
+      }
+    },
     "All": {
       "extractionState": "stale",
       "localizations": {
@@ -394,6 +522,86 @@
         }
       }
     },
+    "Automatic updates are not configured. Set SUFeedURL and SUPublicEDKey to enable Sparkle updates.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未配置自动更新。请设置 SUFeedURL 和 SUPublicEDKey 以启用 Sparkle 更新。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未設定自動更新。請設定 SUFeedURL 與 SUPublicEDKey 以啟用 Sparkle 更新。"
+          }
+        }
+      }
+    },
+    "Batch Export": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批量导出"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批次匯出"
+          }
+        }
+      }
+    },
+    "Batch Export Complete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批量导出完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批次匯出完成"
+          }
+        }
+      }
+    },
+    "Batch Export HTML…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批量导出 HTML…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批次匯出 HTML…"
+          }
+        }
+      }
+    },
+    "Batch Export PDF…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批量导出 PDF…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批次匯出 PDF…"
+          }
+        }
+      }
+    },
     "Behavior": {
       "extractionState": "stale",
       "localizations": {
@@ -525,6 +733,22 @@
         }
       }
     },
+    "Bidirectional Sync": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双向同步"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙向同步"
+          }
+        }
+      }
+    },
     "Blockquote": {
       "extractionState": "stale",
       "localizations": {
@@ -652,6 +876,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "اقتباس"
+          }
+        }
+      }
+    },
+    "Bold": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粗体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粗體"
           }
         }
       }
@@ -1180,6 +1420,38 @@
         }
       }
     },
+    "Chinese text lines up with the Latin grid only in a CJK monospaced font, for example Sarasa Mono SC.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有使用 CJK 等宽字体（例如 Sarasa Mono SC）时，中文才能与拉丁字符网格对齐。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有使用 CJK 等寬字體（例如 Sarasa Mono SC）時，中文才能與拉丁字元網格對齊。"
+          }
+        }
+      }
+    },
+    "Choose…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选取…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選取…"
+          }
+        }
+      }
+    },
     "Clear Menu": {
       "extractionState": "stale",
       "localizations": {
@@ -1312,32 +1584,7 @@
       }
     },
     "Close Find Bar": {
-      "extractionState": "stale",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suchleiste schließen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cerrar barra de búsqueda"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fermer la barre de recherche"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "検索バーを閉じる"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1349,95 +1596,53 @@
             "state": "translated",
             "value": "關閉尋找列"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "Code": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiudi barra di ricerca"
+            "value": "代码"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fechar barra de pesquisa"
+            "value": "程式碼"
+          }
+        }
+      }
+    },
+    "Code Block": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码块"
           }
         },
-        "nl": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoekbalk sluiten"
+            "value": "程式碼區塊"
+          }
+        }
+      }
+    },
+    "Code Block Accessory": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码块附加标签"
           }
         },
-        "ru": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закрыть панель поиска"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "찾기 막대 닫기"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stäng sökfältet"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Luk søgefelt"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lukk søkefeltet"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zavřít panel hledání"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zavrieť panel hľadania"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arama çubuğunu kapat"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sulge otsinguriba"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sulje hakupalkki"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loka leitarstiku"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إغلاق شريط البحث"
+            "value": "程式碼區塊附加標籤"
           }
         }
       }
@@ -1573,6 +1778,22 @@
         }
       }
     },
+    "Comment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注释"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "註解"
+          }
+        }
+      }
+    },
     "Complete Matching Characters": {
       "extractionState": "stale",
       "localizations": {
@@ -1700,6 +1921,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "إكمال الأحرف المتطابقة"
+          }
+        }
+      }
+    },
+    "Contributing to MacMarkDown": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为 MacMarkDown 贡献"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為 MacMarkDown 貢獻"
           }
         }
       }
@@ -1835,6 +2072,22 @@
         }
       }
     },
+    "Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝"
+          }
+        }
+      }
+    },
     "Copy HTML": {
       "extractionState": "stale",
       "localizations": {
@@ -1962,6 +2215,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "نسخ HTML"
+          }
+        }
+      }
+    },
+    "Couldn’t write %@. Check the permissions of /usr/local/bin.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法写入 %@。请检查 /usr/local/bin 的权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法寫入 %@。請檢查 /usr/local/bin 的權限。"
           }
         }
       }
@@ -2097,6 +2366,70 @@
         }
       }
     },
+    "Custom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂"
+          }
+        }
+      }
+    },
+    "Custom…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂…"
+          }
+        }
+      }
+    },
+    "Cut": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪切"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪下"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設"
+          }
+        }
+      }
+    },
     "Detect Front Matter": {
       "extractionState": "stale",
       "localizations": {
@@ -2228,6 +2561,22 @@
         }
       }
     },
+    "Do you want to save the changes made to “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要保存对“%@”所做的更改吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要儲存對「%@」所做的變更嗎？"
+          }
+        }
+      }
+    },
     "Document Changed on Disk": {
       "extractionState": "stale",
       "localizations": {
@@ -2355,6 +2704,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "تغيّر المستند على القرص"
+          }
+        }
+      }
+    },
+    "Document Statistics": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文档统计"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件統計"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
           }
         }
       }
@@ -2621,133 +3002,18 @@
         }
       }
     },
-    "Editor on Right": {
-      "extractionState": "stale",
+    "Editor Only": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor rechts"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor a la derecha"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Éditeur à droite"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "エディタを右側に"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "编辑器在右侧"
+            "value": "仅编辑器"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "編輯器在右側"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor a destra"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor à direita"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor rechts"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Редактор справа"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "편집기 오른쪽"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redigerare till höger"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor til højre"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redigerer til høyre"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor vpravo"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editor vpravo"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Düzenleyici sağda"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redaktor paremal"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editori oikealla"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ritill til hægri"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المحرر على اليمين"
+            "value": "僅編輯器"
           }
         }
       }
@@ -2879,6 +3145,137 @@
           "stringUnit": {
             "state": "translated",
             "value": "سمة المحرر"
+          }
+        }
+      }
+    },
+    "Editor on Right": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor rechts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor a la derecha"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Éditeur à droite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エディタを右側に"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑器在右侧"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯器在右側"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor a destra"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor à direita"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor rechts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редактор справа"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집기 오른쪽"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigerare till höger"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor til højre"
+          }
+        },
+        "nb-NO": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigerer til høyre"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor vpravo"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor vpravo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenleyici sağda"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redaktor paremal"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editori oikealla"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritill til hægri"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المحرر على اليمين"
           }
         }
       }
@@ -3145,6 +3542,54 @@
         }
       }
     },
+    "Export": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出"
+          }
+        }
+      }
+    },
+    "Export Failed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出失败"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出失敗"
+          }
+        }
+      }
+    },
+    "Export HTML": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 HTML"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出 HTML"
+          }
+        }
+      }
+    },
     "Export HTML…": {
       "extractionState": "stale",
       "localizations": {
@@ -3407,6 +3852,70 @@
         }
       }
     },
+    "Export as HTML": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出为 HTML"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出為 HTML"
+          }
+        }
+      }
+    },
+    "Exported %1$lld of %2$lld files. %3$@: %4$@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出 %1$lld/%2$lld 个文件。%3$@：%4$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯出 %1$lld/%2$lld 個檔案。%3$@：%4$@"
+          }
+        }
+      }
+    },
+    "Exported %lld files.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出 %lld 个文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯出 %lld 個檔案。"
+          }
+        }
+      }
+    },
+    "Extensions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扩展"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擴充功能"
+          }
+        }
+      }
+    },
     "Fenced Code Blocks": {
       "extractionState": "stale",
       "localizations": {
@@ -3539,32 +4048,7 @@
       }
     },
     "Find": {
-      "extractionState": "stale",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suchen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechercher"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "検索"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3576,126 +4060,11 @@
             "state": "translated",
             "value": "尋找"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trova"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Localizar"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zoeken"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Найти"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "찾기"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sök"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Søk"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Najít"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nájsť"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bul"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otsi"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etsi"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finna"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بحث"
-          }
         }
       }
     },
     "Find Next": {
-      "extractionState": "stale",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weitersuchen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscar siguiente"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechercher suivant"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次を検索"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3707,126 +4076,11 @@
             "state": "translated",
             "value": "尋找下一個"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trova successivo"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Localizar próximo"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volgende zoeken"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Найти далее"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다음 찾기"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sök nästa"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find næste"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Søk neste"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Najít další"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nájsť ďalšie"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonrakini bul"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otsi järgmine"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etsi seuraava"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finna næsta"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بحث عن التالي"
-          }
         }
       }
     },
     "Find Previous": {
-      "extractionState": "stale",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorheriges suchen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscar anterior"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechercher précédent"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前を検索"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3838,95 +4092,21 @@
             "state": "translated",
             "value": "尋找上一個"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "Follow Editor Font": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trova precedente"
+            "value": "跟随编辑器字体"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Localizar anterior"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorige zoeken"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Найти ранее"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이전 찾기"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sök föregående"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find forrige"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Søk forrige"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Najít předchozí"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nájsť predchádzajúce"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öncekini bul"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otsi eelmine"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etsi edellinen"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finna fyrri"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بحث عن السابق"
+            "value": "跟隨編輯器字體"
           }
         }
       }
@@ -4193,6 +4373,38 @@
         }
       }
     },
+    "Format": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "格式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "格式"
+          }
+        }
+      }
+    },
+    "Front Matter": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front Matter"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front Matter"
+          }
+        }
+      }
+    },
     "General": {
       "extractionState": "stale",
       "localizations": {
@@ -4451,6 +4663,153 @@
           "stringUnit": {
             "state": "translated",
             "value": "مخططات Graphviz"
+          }
+        }
+      }
+    },
+    "HTML": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "nb-NO": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML"
+          }
+        }
+      }
+    },
+    "HTML Template": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML 模板"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML 範本"
           }
         }
       }
@@ -5372,6 +5731,22 @@
         }
       }
     },
+    "Heading Level %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题级别 %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標題層級 %lld"
+          }
+        }
+      }
+    },
     "Highlight": {
       "extractionState": "stale",
       "localizations": {
@@ -5499,6 +5874,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "تمييز"
+          }
+        }
+      }
+    },
+    "Highlighting Theme": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高亮主题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "醒目提示主題"
           }
         }
       }
@@ -5634,133 +6025,18 @@
         }
       }
     },
-    "HTML": {
-      "extractionState": "stale",
+    "Horizontal Rule": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "HTML"
+            "value": "水平分隔线"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTML"
+            "value": "水平分隔線"
           }
         }
       }
@@ -6158,6 +6434,22 @@
         }
       }
     },
+    "Include syntax highlighting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含语法高亮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含語法醒目提示"
+          }
+        }
+      }
+    },
     "Indent": {
       "extractionState": "stale",
       "localizations": {
@@ -6416,6 +6708,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "تعليمات برمجية ضمنية"
+          }
+        }
+      }
+    },
+    "Inline Math ($…$)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行内数学 ($…$)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行內數學 ($…$)"
           }
         }
       }
@@ -6682,6 +6990,118 @@
         }
       }
     },
+    "Installed Plug-ins": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装的插件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安裝的外掛程式"
+          }
+        }
+      }
+    },
+    "Installed at %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装于 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安裝於 %@"
+          }
+        }
+      }
+    },
+    "Intra-word Emphasis": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词内强调"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詞內強調"
+          }
+        }
+      }
+    },
+    "Italic": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斜体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斜體"
+          }
+        }
+      }
+    },
+    "Jump to Heading": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳转到标题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳至標題"
+          }
+        }
+      }
+    },
+    "Language Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言名称"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言名稱"
+          }
+        }
+      }
+    },
+    "Launch": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動"
+          }
+        }
+      }
+    },
     "Layout": {
       "extractionState": "stale",
       "localizations": {
@@ -6809,6 +7229,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "التخطيط"
+          }
+        }
+      }
+    },
+    "Left 1:1 Right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左 1:1 右"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左 1:1 右"
+          }
+        }
+      }
+    },
+    "Left 1:3 Right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左 1:3 右"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左 1:3 右"
+          }
+        }
+      }
+    },
+    "Left 3:1 Right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左 3:1 右"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左 3:1 右"
+          }
+        }
+      }
+    },
+    "Line Numbers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行号"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行號"
           }
         }
       }
@@ -7071,6 +7555,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "رابط"
+          }
+        }
+      }
+    },
+    "Links": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連結"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列表"
+          }
+        }
+      }
+    },
+    "MacMarkDown Help": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMarkDown 帮助"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMarkDown 輔助說明"
           }
         }
       }
@@ -7992,6 +8524,54 @@
         }
       }
     },
+    "No Headings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无标题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無標題"
+          }
+        }
+      }
+    },
+    "No Plug-ins Installed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未安装插件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未安裝外掛程式"
+          }
+        }
+      }
+    },
+    "No Rejected Plug-ins": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有被拒绝的插件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有被拒絕的外掛程式"
+          }
+        }
+      }
+    },
     "No matches": {
       "extractionState": "stale",
       "localizations": {
@@ -8123,133 +8703,18 @@
         }
       }
     },
-    "No Plug-ins Installed": {
-      "extractionState": "stale",
+    "None": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine Plug-ins installiert"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay complementos instalados"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun plug-in installé"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "プラグインがありません"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未安装插件"
+            "value": "无"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "未安裝外掛"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun plug-in installato"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum plug-in instalado"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geen plug-ins geïnstalleerd"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Плагины не установлены"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "설치된 플러그인 없음"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga pluginer installerade"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen plug-ins installeret"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen programtillegg installert"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nejsou nainstalovány žádné pluginy"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie sú nainštalované žiadne pluginy"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yüklü eklenti yok"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pluginaid pole paigaldatud"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ei asennettuja liitännäisiä"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engar viðbætur uppsettar"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا توجد إضافات مثبتة"
+            "value": "無"
           }
         }
       }
@@ -8909,6 +9374,86 @@
         }
       }
     },
+    "Outline": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大纲"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大綱"
+          }
+        }
+      }
+    },
+    "PDF Export": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF 导出"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF 匯出"
+          }
+        }
+      }
+    },
+    "PDF Footer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF 页脚"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF 頁尾"
+          }
+        }
+      }
+    },
+    "PDF Header": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF 页眉"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF 頁首"
+          }
+        }
+      }
+    },
+    "Page Setup…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面设置…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頁面設定…"
+          }
+        }
+      }
+    },
     "Paragraph": {
       "extractionState": "stale",
       "localizations": {
@@ -9040,33 +9585,40 @@
         }
       }
     },
-    "Plug-ins": {
-      "extractionState": "stale",
+    "Paste": {
       "localizations": {
-        "de": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plug-ins"
+            "value": "粘贴"
           }
         },
-        "es": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complementos"
+            "value": "貼上"
           }
-        },
-        "fr": {
+        }
+      }
+    },
+    "Plug-in Settings…": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plug-ins"
+            "value": "插件设置…"
           }
         },
-        "ja": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "プラグイン"
+            "value": "外掛程式設定…"
           }
-        },
+        }
+      }
+    },
+    "Plug-ins": {
+      "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -9076,97 +9628,55 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "外掛"
+            "value": "外掛程式"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "Plug-ins are loaded from ~/Library/Application Support/MacMarkDown/PlugIns. Only code-signed bundles targeting a supported API version are loaded.": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plug-in"
+            "value": "插件从 ~/Library/Application Support/MacMarkDown/PlugIns 加载。只有经过代码签名且面向受支持 API 版本的捆绑包才会加载。"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plug-ins"
+            "value": "外掛程式從 ~/Library/Application Support/MacMarkDown/PlugIns 載入。只有經過程式碼簽署且面向受支援 API 版本的套件組合才會載入。"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览"
           }
         },
-        "nl": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plug-ins"
+            "value": "預覽"
+          }
+        }
+      }
+    },
+    "Preview Font": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览字体"
           }
         },
-        "ru": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Плагины"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "플러그인"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pluginer"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plug-ins"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Programtillegg"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pluginy"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pluginy"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eklentiler"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pluginad"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liitännäiset"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viðbætur"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الإضافات"
+            "value": "預覽字體"
           }
         }
       }
@@ -9564,33 +10074,40 @@
         }
       }
     },
-    "Reload Plug-ins": {
-      "extractionState": "stale",
+    "Rejected Plug-ins": {
       "localizations": {
-        "de": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plug-ins neu laden"
+            "value": "被拒绝的插件"
           }
         },
-        "es": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recargar complementos"
+            "value": "被拒絕的外掛程式"
           }
-        },
-        "fr": {
+        }
+      }
+    },
+    "Relative links and images in unsaved documents resolve against this folder.": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recharger les plug-ins"
+            "value": "未保存文档中的相对链接和图片将相对于此文件夹解析。"
           }
         },
-        "ja": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "プラグインを再読み込み"
+            "value": "未儲存文件中的相對連結與圖片將相對於此檔案夾解析。"
           }
-        },
+        }
+      }
+    },
+    "Reload Plug-ins": {
+      "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -9600,97 +10117,23 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新載入外掛"
+            "value": "重新載入外掛程式"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "Render": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ricarica plug-in"
+            "value": "渲染"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recarregar plug-ins"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plug-ins herladen"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перезагрузить плагины"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "플러그인 다시 로드"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ladda om pluginer"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genindlæs plug-ins"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last inn programtillegg på nytt"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znovu načíst pluginy"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znovu načítať pluginy"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eklentileri yeniden yükle"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laadi pluginad uuesti"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lataa liitännäiset uudelleen"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hlaða viðbótum aftur"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إعادة تحميل الإضافات"
+            "value": "算繪"
           }
         }
       }
@@ -9826,6 +10269,22 @@
         }
       }
     },
+    "Render Preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "渲染预览"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉譯預覽"
+          }
+        }
+      }
+    },
     "Render TOC": {
       "extractionState": "stale",
       "localizations": {
@@ -9957,33 +10416,24 @@
         }
       }
     },
-    "Replace": {
-      "extractionState": "stale",
+    "Rendering": {
       "localizations": {
-        "de": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ersetzen"
+            "value": "渲染"
           }
         },
-        "es": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reemplazar"
+            "value": "算繪"
           }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remplacer"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "置換"
-          }
-        },
+        }
+      }
+    },
+    "Replace": {
+      "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -9995,126 +10445,43 @@
             "state": "translated",
             "value": "取代"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "Replace All": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sostituisci"
+            "value": "全部替换"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Substituir"
+            "value": "全部取代"
+          }
+        }
+      }
+    },
+    "Replace Current Match": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换当前匹配项"
           }
         },
-        "nl": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vervangen"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заменить"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "바꾸기"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ersätt"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erstat"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erstatt"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nahradit"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nahradiť"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Değiştir"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asenda"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Korvaa"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skipta út"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "استبدال"
+            "value": "取代目前相符項目"
           }
         }
       }
     },
     "Replace Preview": {
-      "extractionState": "stale",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ersetzungsvorschau"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vista previa de reemplazo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aperçu du remplacement"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "置換プレビュー"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -10126,95 +10493,53 @@
             "state": "translated",
             "value": "取代預覽"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "Requires plug-in API version %lld; this app supports %lld.": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anteprima sostituzione"
+            "value": "需要插件 API 版本 %lld；此应用支持 %lld。"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prévia da substituição"
+            "value": "需要外掛程式 API 版本 %lld；此應用程式支援 %lld。"
+          }
+        }
+      }
+    },
+    "Reset %@ to %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将%@重置为 %@"
           }
         },
-        "nl": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vervangingsvoorbeeld"
+            "value": "將%@重置為 %@"
+          }
+        }
+      }
+    },
+    "Reset Font to System (SF Mono)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将字体重置为系统字体 (SF Mono)"
           }
         },
-        "ru": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Предпросмотр замены"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "바꾸기 미리보기"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Förhandsgranska ersättning"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forhåndsvis erstatning"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forhåndsvis erstatning"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Náhled nahrazení"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Náhľad nahradenia"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Değiştirme önizlemesi"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asenduse eelvaade"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Korvauksen esikatselu"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskoðun útskiptingar"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "معاينة الاستبدال"
+            "value": "將字體重置為系統字體 (SF Mono)"
           }
         }
       }
@@ -10481,137 +10806,6 @@
         }
       }
     },
-    "Save a Copy…": {
-      "extractionState": "stale",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kopie sichern…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar una copia…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer une copie…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "コピーを保存…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "存储副本…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "儲存副本…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salva una copia…"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salvar uma cópia…"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kopie bewaren…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сохранить копию…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "사본 저장…"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spara en kopia…"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gem en kopi…"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lagre en kopi…"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uložit kopii…"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uložiť kópiu…"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kopya kaydet…"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salvesta koopia…"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tallenna kopio…"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vista afrit…"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حفظ نسخة…"
-          }
-        }
-      }
-    },
     "Save Anyway": {
       "extractionState": "stale",
       "localizations": {
@@ -10874,6 +11068,137 @@
         }
       }
     },
+    "Save a Copy…": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopie sichern…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar una copia…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer une copie…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーを保存…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储副本…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存副本…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva una copia…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvar uma cópia…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopie bewaren…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить копию…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사본 저장…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara en kopia…"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gem en kopi…"
+          }
+        },
+        "nb-NO": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagre en kopi…"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit kopii…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložiť kópiu…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopya kaydet…"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvesta koopia…"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tallenna kopio…"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista afrit…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ نسخة…"
+          }
+        }
+      }
+    },
     "Scrolls Past End": {
       "extractionState": "stale",
       "localizations": {
@@ -11005,6 +11330,102 @@
         }
       }
     },
+    "Select All": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全选"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全選"
+          }
+        }
+      }
+    },
+    "Selectable Preview (Text Surface)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选中的预览（文本表面）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可選取的預覽（文字表面）"
+          }
+        }
+      }
+    },
+    "Settings for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的設定"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定…"
+          }
+        }
+      }
+    },
+    "Show Invisible Characters": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示不可见字符"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示不可見字元"
+          }
+        }
+      }
+    },
+    "Show Line Numbers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示行号"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示行號"
+          }
+        }
+      }
+    },
     "Show Word Count": {
       "extractionState": "stale",
       "localizations": {
@@ -11132,6 +11553,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "إظهار عدد الكلمات"
+          }
+        }
+      }
+    },
+    "Show/Hide Toolbar": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示/隐藏工具栏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示/隱藏工具列"
           }
         }
       }
@@ -11394,6 +11831,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home الذكي"
+          }
+        }
+      }
+    },
+    "SmartyPants": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能标点 (SmartyPants)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智慧標點 (SmartyPants)"
           }
         }
       }
@@ -11791,6 +12244,22 @@
         }
       }
     },
+    "Style": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "样式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "樣式"
+          }
+        }
+      }
+    },
     "Stylesheet": {
       "extractionState": "stale",
       "localizations": {
@@ -12049,6 +12518,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "حرف علوي"
+          }
+        }
+      }
+    },
+    "Suppress Untitled Document on Launch": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动时不创建未命名文档"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動時不建立未命名文件"
           }
         }
       }
@@ -12446,6 +12931,38 @@
         }
       }
     },
+    "System (SF Mono)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统 (SF Mono)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統 (SF Mono)"
+          }
+        }
+      }
+    },
+    "System Font": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统字体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統字體"
+          }
+        }
+      }
+    },
     "Tables": {
       "extractionState": "stale",
       "localizations": {
@@ -12708,6 +13225,137 @@
         }
       }
     },
+    "TeX Math (MathJax)": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX-Mathematik (MathJax)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matemáticas TeX (MathJax)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mathématiques TeX (MathJax)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX 数式（MathJax）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX 数学公式（MathJax）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX 數學公式（MathJax）"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matematica TeX (MathJax)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matemática TeX (MathJax)"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX-wiskunde (MathJax)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Математика TeX (MathJax)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX 수식(MathJax)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX-matematik (MathJax)"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX-matematik (MathJax)"
+          }
+        },
+        "nb-NO": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX-matematikk (MathJax)"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matematika TeX (MathJax)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matematika TeX (MathJax)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX matematiği (MathJax)"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX matemaatika (MathJax)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX-matematiikka (MathJax)"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TeX-stærðfræði (MathJax)"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رياضيات TeX (MathJax)"
+          }
+        }
+      }
+    },
     "Terminal": {
       "extractionState": "stale",
       "localizations": {
@@ -12839,133 +13487,178 @@
         }
       }
     },
-    "TeX Math (MathJax)": {
-      "extractionState": "stale",
+    "Text Editor": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TeX-Mathematik (MathJax)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Matemáticas TeX (MathJax)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mathématiques TeX (MathJax)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TeX 数式（MathJax）"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX 数学公式（MathJax）"
+            "value": "文本编辑器"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX 數學公式（MathJax）"
+            "value": "文字編輯器"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "The PDF could not be written.": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matematica TeX (MathJax)"
+            "value": "无法写入 PDF。"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matemática TeX (MathJax)"
+            "value": "無法寫入 PDF。"
+          }
+        }
+      }
+    },
+    "The `macmarkdown` utility opens files in MacMarkDown from the terminal. Piping content (for example `cat notes.md | macmarkdown`) opens it as a new document.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "`macmarkdown` 工具可从终端在 MacMarkDown 中打开文件。通过管道传入内容（例如 `cat notes.md | macmarkdown`）会将其作为新文档打开。"
           }
         },
-        "nl": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX-wiskunde (MathJax)"
+            "value": "`macmarkdown` 工具可從終端機在 MacMarkDown 中開啟檔案。透過管道傳入內容（例如 `cat notes.md | macmarkdown`）會將其作為新文件開啟。"
+          }
+        }
+      }
+    },
+    "The bundle could not be loaded.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载捆绑包。"
           }
         },
-        "ru": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Математика TeX (MathJax)"
+            "value": "無法載入套件組合。"
+          }
+        }
+      }
+    },
+    "The code signature is missing or invalid.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码签名缺失或无效。"
           }
         },
-        "ko": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX 수식(MathJax)"
+            "value": "程式碼簽署遺失或無效。"
+          }
+        }
+      }
+    },
+    "The document could not be rendered for printing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法渲染文档以供打印。"
           }
         },
-        "sv": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX-matematik (MathJax)"
+            "value": "無法算繪文件以供列印。"
+          }
+        }
+      }
+    },
+    "The document couldn’t be saved.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存文档。"
           }
         },
-        "da": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX-matematik (MathJax)"
+            "value": "無法儲存文件。"
+          }
+        }
+      }
+    },
+    "The macmarkdown utility was not found inside the app bundle.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在应用程序包中找不到 macmarkdown 工具。"
           }
         },
-        "nb-NO": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX-matematikk (MathJax)"
+            "value": "在應用程式套件中找不到 macmarkdown 工具。"
+          }
+        }
+      }
+    },
+    "The plug-in metadata is invalid.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插件元数据无效。"
           }
         },
-        "cs": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matematika TeX (MathJax)"
+            "value": "外掛程式中繼資料無效。"
+          }
+        }
+      }
+    },
+    "The principal class does not conform to MacMarkDownPlugIn.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主类不符合 MacMarkDownPlugIn。"
           }
         },
-        "sk": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matematika TeX (MathJax)"
+            "value": "主類別不符合 MacMarkDownPlugIn。"
+          }
+        }
+      }
+    },
+    "The print job was cancelled.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打印任务已取消。"
           }
         },
-        "tr": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "TeX matematiği (MathJax)"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TeX matemaatika (MathJax)"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TeX-matematiikka (MathJax)"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TeX-stærðfræði (MathJax)"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "رياضيات TeX (MathJax)"
+            "value": "列印工作已取消。"
           }
         }
       }
@@ -13101,395 +13794,66 @@
         }
       }
     },
-    "This build ships placeholder update settings. Set SUFeedURL and SUPublicEDKey, then add the Sparkle package before enabling automatic updates.": {
-      "extractionState": "stale",
+    "This plug-in has no settings.": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Build verwendet Platzhalter-Update-Einstellungen. Legen Sie SUFeedURL und SUPublicEDKey fest und fügen Sie das Sparkle-Paket hinzu, bevor Sie automatische Updates aktivieren."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta compilación usa ajustes de actualización de marcador de posición. Define SUFeedURL y SUPublicEDKey y añade el paquete Sparkle antes de activar las actualizaciones automáticas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette version utilise des paramètres de mise à jour fictifs. Définissez SUFeedURL et SUPublicEDKey, puis ajoutez le paquet Sparkle avant d’activer les mises à jour automatiques."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このビルドはプレースホルダーの更新設定を使用します。自動更新を有効にする前に、SUFeedURL と SUPublicEDKey を設定し、Sparkle パッケージを追加してください。"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前构建使用占位更新配置。启用自动更新前请设置 SUFeedURL 与 SUPublicEDKey，并加入 Sparkle 依赖。"
+            "value": "此插件没有设置。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前組建使用預留的更新設定。啟用自動更新前，請設定 SUFeedURL 與 SUPublicEDKey，並加入 Sparkle 套件。"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa build usa impostazioni di aggiornamento segnaposto. Imposta SUFeedURL e SUPublicEDKey, poi aggiungi il pacchetto Sparkle prima di abilitare gli aggiornamenti automatici."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta compilação usa configurações de atualização de espaço reservado. Defina SUFeedURL e SUPublicEDKey e adicione o pacote Sparkle antes de ativar as atualizações automáticas."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deze build gebruikt plaatsaanduidingsinstellingen voor updates. Stel SUFeedURL en SUPublicEDKey in en voeg het Sparkle-pakket toe voordat u automatische updates inschakelt."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В этой сборке используются заполнители настроек обновления. Задайте SUFeedURL и SUPublicEDKey, затем добавьте пакет Sparkle перед включением автоматических обновлений."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 빌드는 자리 표시자 업데이트 설정을 사용합니다. 자동 업데이트를 사용하려면 SUFeedURL과 SUPublicEDKey를 설정하고 Sparkle 패키지를 추가하세요."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den här byggversionen använder platshållarinställningar för uppdateringar. Ange SUFeedURL och SUPublicEDKey och lägg till Sparkle-paketet innan du aktiverar automatiska uppdateringar."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denne build bruger pladsholderindstillinger for opdateringer. Angiv SUFeedURL og SUPublicEDKey, og tilføj Sparkle-pakken, før du aktiverer automatiske opdateringer."
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denne byggversjonen bruker plassholderinnstillinger for oppdateringer. Angi SUFeedURL og SUPublicEDKey, og legg til Sparkle-pakken før du aktiverer automatiske oppdateringer."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toto sestavení používá zástupné nastavení aktualizací. Nastavte SUFeedURL a SUPublicEDKey a před povolením automatických aktualizací přidejte balíček Sparkle."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toto zostavenie používa zástupné nastavenia aktualizácií. Nastavte SUFeedURL a SUPublicEDKey a pred povolením automatických aktualizácií pridajte balík Sparkle."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu derleme yer tutucu güncelleme ayarları kullanır. Otomatik güncellemeleri etkinleştirmeden önce SUFeedURL ve SUPublicEDKey’i ayarlayın ve Sparkle paketini ekleyin."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See build kasutab värskenduste jaoks kohatäite seadeid. Määrake SUFeedURL ja SUPublicEDKey ning lisage Sparkle’i pakett enne automaatsete värskenduste lubamist."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tämä koontiversio käyttää päivitysasetusten paikkamerkkejä. Aseta SUFeedURL ja SUPublicEDKey ja lisää Sparkle-paketti ennen automaattisten päivitysten käyttöönottoa."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Þessi bygging notar staðgengilsstillingar fyrir uppfærslur. Stilltu SUFeedURL og SUPublicEDKey og bættu Sparkle-pakkanum við áður en sjálfvirkar uppfærslur eru virkjaðar."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يستخدم هذا الإصدار إعدادات تحديث مؤقتة. عيّن SUFeedURL وSUPublicEDKey وأضف حزمة Sparkle قبل تمكين التحديثات التلقائية."
+            "value": "此外掛程式沒有設定。"
           }
         }
       }
     },
     "Toggle Editor Pane": {
-      "extractionState": "stale",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editorbereich umschalten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alternar panel del editor"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher/masquer l’éditeur"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "エディタペインを切り替え"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示/隐藏编辑区"
+            "value": "切换编辑窗格"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "顯示/隱藏編輯區"
+            "value": "切換編輯窗格"
           }
-        },
-        "it": {
+        }
+      }
+    },
+    "Toggle Outline": {
+      "localizations": {
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attiva/disattiva pannello editor"
+            "value": "切换大纲"
           }
         },
-        "pt-BR": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternar painel do editor"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editorpaneel wisselen"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переключить панель редактора"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "편집기 창 토글"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Växla redigeringspanel"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skift editorpanel"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Veksle redigeringspanel"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přepnout panel editoru"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prepnúť panel editora"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Düzenleyici panelini değiştir"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vaheta redaktori paneeli"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vaihda editoripaneeli"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skipta um ritilspjald"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تبديل جزء المحرر"
+            "value": "切換大綱"
           }
         }
       }
     },
     "Toggle Preview Pane": {
-      "extractionState": "stale",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorschaubereich umschalten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alternar panel de vista previa"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher/masquer l’aperçu"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "プレビューペインを切り替え"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示/隐藏预览区"
+            "value": "切换预览窗格"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "顯示/隱藏預覽區"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attiva/disattiva pannello anteprima"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alternar painel de visualização"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voorbeeldpaneel wisselen"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переключить панель предпросмотра"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "미리보기 창 토글"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Växla förhandsgranskningspanel"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skift forhåndsvisningspanel"
-          }
-        },
-        "nb-NO": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Veksle forhåndsvisningspanel"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přepnout panel náhledu"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prepnúť panel náhľadu"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önizleme panelini değiştir"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vaheta eelvaate paneeli"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vaihda esikatselupaneeli"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skipta um forskoðunarspjald"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تبديل جزء المعاينة"
+            "value": "切換預覽窗格"
           }
         }
       }
@@ -14411,6 +14775,70 @@
         }
       }
     },
+    "Untitled": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名"
+          }
+        }
+      }
+    },
+    "Untitled Heading": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名标题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名標題"
+          }
+        }
+      }
+    },
+    "Untitled Plug-in": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名插件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名外掛程式"
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
     "Updates Are Not Configured": {
       "extractionState": "stale",
       "localizations": {
@@ -14538,6 +14966,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "التحديثات غير مهيأة"
+          }
+        }
+      }
+    },
+    "Use {title}, {page}, {pages} and {date} in header and footer templates. Leave a field empty to hide it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在页眉和页脚模板中使用 {title}、{page}、{pages} 和 {date}。将字段留空即可隐藏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在頁首與頁尾範本中使用 {title}、{page}、{pages} 和 {date}。將欄位留空即可隱藏。"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@"
           }
         }
       }
@@ -15066,6 +15526,22 @@
         }
       }
     },
+    "Your changes will be lost if you don’t save them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果不保存，所做的更改将会丢失。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果不儲存，所做的變更將會遺失。"
+          }
+        }
+      }
+    },
     "Zoom Relative to Base Font Size": {
       "extractionState": "stale",
       "localizations": {
@@ -15193,6 +15669,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "التكبير نسبةً إلى حجم الخط الأساسي"
+          }
+        }
+      }
+    },
+    "“%@” couldn’t be read as text.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将“%@”作为文本读取。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法將「%@」作為文字讀取。"
+          }
+        }
+      }
+    },
+    "“%@” was modified by another program. What do you want to do?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已被其他程序修改。您想怎么做？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」已被其他程式修改。您想怎麼做？"
           }
         }
       }

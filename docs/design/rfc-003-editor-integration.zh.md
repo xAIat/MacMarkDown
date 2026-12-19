@@ -178,7 +178,8 @@ public enum EditorFormatCommand: String, Sendable, CaseIterable {
     case paragraph, h1, h2, h3, h4, h5, h6
     case strong, emphasis, inlineCode, strikethrough
     case underline, highlight, comment
-    case unorderedList, orderedList, blockquote, codeBlock
+    case unorderedList, orderedList, taskList, blockquote, codeBlock
+    case horizontalRule
     case link, image
     case indent, unindent
     case newParagraph
@@ -188,7 +189,8 @@ public enum EditorFormatCommand: String, Sendable, CaseIterable {
 `EditorFormatting.apply(_:to:selection:listMarker:tabPadding:)` 是一个作用于纯文本与 UTF-16 选区的纯函数。它返回新文本与需要恢复的选区；选区无效时返回 `nil`。内部调用 `EditorOperations`——一组无需文本视图即可测试的字符串变换：
 
 - `toggleMarkup`——用前缀/后缀对包裹或解包选区（`**`、`*`、`` ` ``、`~~`、`_`、`==`、`<!--`）；空选区时插入占位文本（链接文字、图片替代文字）。
-- `toggleBlock`——在选区的每一行上开关行级结构（无序列表、有序列表、引用块）。
+- `toggleBlock`——在选区的每一行上开关行级结构（无序列表、有序列表、任务列表、引用块）。
+- `insertHorizontalRule`——插入 `---` 水平分隔线，并在需要时补齐前后空行，避免被误解析为 setext 标题。
 - `setHeaderLevel`——设置或清除标题级别。
 - `indentLines` / `unindentLines`——按用户设置的制表符内边距缩进。
 
@@ -245,6 +247,8 @@ public enum EditorFormatCommand: String, Sendable, CaseIterable {
 
 编辑器暴露一组小型事件 API（`MarkdownPlugin`）：插件通过 `setUp(textView:events:)` 注册，可观察 `shouldChange`、`didChange` 与 `didLayoutViewport` 事件，其中 `shouldChange` 可以否决一次编辑。插件通过 `tearDown()` 卸载。这是面向编辑器行为的进程内扩展点；应用级插件包见业务总览。
 
+应用级插件实现 `MacMarkDownPlugIn`（`name`、`run(_:)`），也可实现 `MacMarkDownConfigurablePlugIn` 返回 SwiftUI 设置视图。`PlugInAPI.currentVersion` 为 `1`；Info.plist 的 `MacMarkDownPlugInAPIVersion` 键声明所需 API 版本（默认 `1`）。插件包会先做签名检查与元数据校验，被跳过的原因显示在「设置 → 插件」中。
+
 ## 9. 无障碍
 
 `MarkdownTextView` 是普通 `NSView`，若不显式实现，VoiceOver 无法识别出有用的内容。视图把自己暴露为具有标准几何信息的文本区域：
@@ -257,6 +261,8 @@ public enum EditorFormatCommand: String, Sendable, CaseIterable {
 - 范围内富文本子串的访问。
 
 这些 API 与编辑器其余部分读取同一个布局管理器，因此在自动换行、滚动与视口复用过程中始终保持正确。
+
+SwiftUI 界面同样提供显式的 VoiceOver 标注：工具栏操作带无障碍标签，大纲行会朗读标题、级别与跳转提示，查找栏图标按钮与替换字段均有标签，`WordCountBar` 将标签与值合并为单个无障碍元素，设置中的文本字段带标签与模板提示。
 
 ## 10. SwiftUI 托管与预览集成
 
@@ -297,7 +303,7 @@ public enum EditorFormatCommand: String, Sendable, CaseIterable {
 | 输入法暂存文本处理 | `MarkdownTextViewTests`（`setMarkedText`、`unmarkText`、暂存范围） |
 | 无障碍几何信息 | `MarkdownTextViewTests` |
 | 滚动同步与锚点 | `ScrollSyncServiceTests`、`ScrollSyncCoordinatorTests` |
-| 大文档性能 | 基于万行以上文档的 XCTest `measure` 测试装置（计划中） |
+| 大文档性能 | `PerformanceTests`（`XCTest.measure`）+ `scripts/benchmark.sh`，覆盖解析、增量解析、高亮、滚动同步、查找、大纲查表与属性化渲染 |
 
 编辑器行为测试同时针对真实的 `MarkdownTextView` 与 `EditorTextViewHost` 接缝运行：格式化与智能编辑变换不依赖任何特定文本视图，而集成测试则覆盖真实的 TextKit 2 技术栈。
 

@@ -120,4 +120,77 @@ final class EditorOperationsTests: XCTestCase {
         let (h3, _) = EditorOperations.setHeaderLevel(in: h1, selectedRange: range, level: 3)
         XCTAssertEqual(h3, "### Hello World")
     }
+
+    // MARK: - Line operations at boundaries
+
+    func testSetHeaderLevelAppliesToCaretAtEndOfNonLastLine() {
+        let text = "a\nb"
+        let caret = text.index(text.startIndex, offsetBy: 1)
+        let (result, _) = EditorOperations.setHeaderLevel(in: text, selectedRange: caret..<caret, level: 1)
+        XCTAssertEqual(result, "# a\nb")
+    }
+
+    func testSetHeaderLevelAppliesToCaretOnEmptyLine() {
+        let text = "a\n\nb"
+        let caret = text.index(text.startIndex, offsetBy: 2)
+        let (result, _) = EditorOperations.setHeaderLevel(in: text, selectedRange: caret..<caret, level: 2)
+        XCTAssertEqual(result, "a\n## \nb")
+    }
+
+    func testIndentSelectionAtLineEndDoesNotIndentNextLine() {
+        let text = "a\nb"
+        let end = text.index(text.startIndex, offsetBy: 1)
+        let (result, newRange) = EditorOperations.indentLines(
+            in: text, selectedRange: text.startIndex..<end, padding: "    "
+        )
+        XCTAssertEqual(result, "    a\nb")
+        XCTAssertEqual(String(result[newRange]), "a")
+    }
+
+    func testIndentSelectionIncludingNewlineDoesNotIndentNextLine() {
+        let text = "a\nb"
+        let end = text.index(text.startIndex, offsetBy: 2)
+        let (result, _) = EditorOperations.indentLines(
+            in: text, selectedRange: text.startIndex..<end, padding: "    "
+        )
+        XCTAssertEqual(result, "    a\nb")
+    }
+
+    func testIndentCaretOnSecondLineOnlyAffectsThatLine() {
+        let text = "a\nb"
+        let caret = text.endIndex
+        let (result, newRange) = EditorOperations.indentLines(
+            in: text, selectedRange: caret..<caret, padding: "    "
+        )
+        XCTAssertEqual(result, "a\n    b")
+        XCTAssertEqual(newRange.lowerBound.utf16Offset(in: result), 7)
+    }
+
+    func testToggleBlockRemovesActualMarkerCapturedByPattern() {
+        let text = "- item"
+        let (result, newRange) = EditorOperations.toggleBlock(
+            in: text,
+            selectedRange: text.startIndex..<text.startIndex,
+            pattern: #"^([*+-] )"#,
+            prefix: "* "
+        )
+        XCTAssertEqual(result, "item")
+        XCTAssertEqual(newRange.lowerBound, result.startIndex)
+    }
+
+    func testIndentAndUnindentKeepEmojiOffsetsValid() {
+        let text = "🙂\n🙂"
+        let end = text.index(text.startIndex, offsetBy: 1)
+        let (indented, indentRange) = EditorOperations.indentLines(
+            in: text, selectedRange: text.startIndex..<end, padding: "    "
+        )
+        XCTAssertEqual(indented, "    🙂\n🙂")
+        XCTAssertEqual(String(indented[indentRange]), "🙂")
+        let (unindented, unindentRange) = EditorOperations.unindentLines(
+            in: indented, selectedRange: indented.startIndex..<indented.index(indented.startIndex, offsetBy: 5)
+        )
+        XCTAssertEqual(unindented, "🙂\n🙂")
+        XCTAssertEqual(String(unindented[unindentRange]), "🙂")
+    }
+
 }

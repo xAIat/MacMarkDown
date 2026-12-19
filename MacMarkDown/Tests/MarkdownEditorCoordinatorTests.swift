@@ -199,4 +199,21 @@ final class MarkdownEditorCoordinatorTests: XCTestCase {
         XCTAssertTrue(host.needsFullHeightMeasurement)
         XCTAssertTrue(host.needsLayout)
     }
+
+    @MainActor
+    func testConsecutiveEditsKeepEarlierLineHighlighting() throws {
+        let coordinator = makeCoordinator()
+        let host = makeHost()
+        coordinator.setUp(host: host)
+
+        host.insertText("# Heading", replacementRange: .notFound)
+        host.insertText("\n\n**bold**", replacementRange: .notFound)
+
+        let storage = try XCTUnwrap(host.textStorage)
+        let headingColor = storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(headingColor, coordinator.editorTheme.nsHeadingColor)
+        let boldLocation = (host.string as NSString).range(of: "bold").location
+        let boldColor = storage.attribute(.foregroundColor, at: boldLocation, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(boldColor, coordinator.editorTheme.nsStrongColor)
+    }
 }

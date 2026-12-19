@@ -66,8 +66,8 @@ strategy under Swift 6.4 strict concurrency. The XcodeGen project
 │  │                          VIEW LAYER                          │    │
 │  │  ┌───────────────────────────────┐  ┌──────────────────────┐ │    │
 │  │  │ DocumentView                  │  │ ToolbarView          │ │    │
-│  │  │ split layout · find bar ·     │◀─│ format actions ·     │ │    │
-│  │  │ word count · scroll sync      │  │ lists · blockquote   │ │    │
+│  │  │ split layout · outline ·      │◀─│ format actions ·     │ │    │
+│  │  │ find bar · scroll sync        │  │ lists · blockquote   │ │    │
 │  │  ├───────────────┬───────────────┤  └──────────────────────┘ │    │
 │  │  │ Markdown      │ PreviewPane   │      ┌───────────────┐     │    │
 │  │  │ EditorView    │ MarkdownPreview│     │ WordCountBar  │     │    │
@@ -146,16 +146,19 @@ pipelines; `Services` never import `UI` or `Document`.
 | `ScriptableDocument` | `Document/` | AppleScript bridge (`MacMarkDown.sdef`) |
 | `UnsavedChangesGuard` | `Document/` | Protects unsaved edits on window close or quit |
 | `FrontMatter` | `Document/` | YAML front matter extraction via Yams |
-| `DocumentView` | `UI/Shared/Document` | Split layout, toolbar, find bar, word count, scroll-sync coordination |
+| `DocumentView` | `UI/Shared/Document` | Split layout, toolbar, find bar, word count, outline toggle, scroll-sync coordination |
+| `DocumentOutline` / `OutlineSidebar` | `Markdown/`, `UI/Shared/Document` | Heading outline collected during parsing, cached `LineOffsetIndex` line mapping, and the sidebar navigator that jumps to a heading line |
+| `MarkdownIncrementalParser` | `Markdown/` | Reuses parsed top-level blocks across edits and falls back to a full parse for global features |
 | `MarkdownEditorView` | `UI/macOS/Editor` | TextKit 2 editing surface (layout fragments, gutter, smart editing) |
 | `MarkdownPreviewSurface` | `UI/macOS/Preview` | Read-only TextKit 2 preview over `AttributedRenderer` output |
 | `PreviewWebBlockView` | `UI/macOS/Preview` | `WKWebView` block for tables and MathJax formulas |
 | `MarkdownView` | `UI/Shared/Preview` | Pure-SwiftUI element-tree preview (fallback path) |
-| `Preferences` | `Stores/` | `@Observable`, `UserDefaults`-backed settings for all five panes |
+| `Preferences` | `Stores/` | `@Observable`, `UserDefaults`-backed settings for all six panes |
 | `RenderService` | `Services/Preview` | Debounced parse/render coordinator; publishes elements, anchors, HTML fragment |
 | `ScrollSyncService` / `ScrollSyncCoordinator` | `Services/ScrollSync` | Pair editor and preview anchors and map offsets |
-| `ExportService` | `Services/Export` | File, clipboard, print and PDF export |
-| `PlugInManager` | `Services/PlugIn` | Loads `.macmarkdown-plugin` bundles into the Plug-ins menu |
+| `ExportService`, `PDFPageOptions`, `BatchExportService` | `Services/Export` | File, clipboard, print and PDF export with header/footer templates, plus batch HTML/PDF export |
+| `PlugInManager` | `Services/PlugIn` | Loads signed, API-versioned `.macmarkdown-plugin` bundles with metadata and optional settings views |
+| `UpdateConfiguration` | `Services/Updates` | Validates Sparkle `SUFeedURL` / `SUPublicEDKey` before the updater starts |
 | `TerminalUtility` | `Tools/` | Installs the `macmarkdown` CLI into `/usr/local/bin` |
 
 ## 6. Data Flow
@@ -175,7 +178,7 @@ MarkdownDocument.updateText(_:)  ◀──────────── (single
 RenderService.scheduleRender(text:options:)   (debounced 300 ms; cancels stale work)
         │
         ▼
-MarkdownParser.parseDocument → ParsedDocument([MarkdownElement], [DocumentAnchor])
+MarkdownParser.parseDocument → ParsedDocument([MarkdownElement], [DocumentAnchor], [DocumentOutlineItem])
         │ observed
         ▼
 PreviewPane
@@ -189,11 +192,16 @@ Preview shows the updated document
 - `MarkdownEditorView` is a write-through surface: keystrokes land in
   `MarkdownDocument.text` immediately; nothing is rendered from transient
   editor-local state.
+- `RenderService` publishes the parsed outline alongside elements and anchors;
+  selecting an outline row moves the editor selection, which drives the normal
+  synchronized scroll path.
 - All cross-pane synchronization (scroll positions at minimum) passes through
   `ScrollSyncCoordinator`, never through shared globals.
 - Preferences flow one way into rendering: `Preferences` → `RenderService`
   options and `Theme` → preview and export; the preview never mutates settings.
 - Export reads the same parser output through `ExportService` (RFC-002 §9).
+- `RenderService` keeps a `MarkdownIncrementalParser` that caches top-level segments and skips parsing entirely for identical text/options; any global feature (front matter, footnotes, math, TOC, reference definitions, multi-line HTML) forces a full parse so output is identical.
+- `DocumentView` indexes line starts with `LineOffsetIndex` once per edit so outline jumps are a single lookup.
 
 ## 7. State Management with @Observable
 
@@ -295,8 +303,10 @@ public final class RenderService: @unchecked Sendable {
 2. Should the editor keep the TextKit 2 `NSTextView` bridge for caret and
    anchor coordinates, or can a fully SwiftUI editing surface provide the
    measurement precision scroll sync needs?
-3. Is whole-document re-parse within budget indefinitely (see RFC-002 §10), or
-   should v2 introduce incremental parsing?
+3. ~~Is whole-document re-parse within budget indefinitely, or should v2 introduce
+   incremental parsing?~~ **Resolved:** `MarkdownIncrementalParser` caches unchanged
+   top-level segments and `RenderService` skips identical re-parses; benchmarks live in
+   `PerformanceTests` / `scripts/benchmark.sh`.
 4. Should `Preferences` batch writes for multi-window live updates, or is
    immediate `UserDefaults` write-through sufficient at the target document
    sizes?

@@ -103,6 +103,26 @@ final class MarkdownTextViewHostTests: XCTestCase {
         XCTAssertEqual(textView.string, "hello world\nsecond line")
     }
 
+    @MainActor
+    func testWrapSelectionConsultsShouldChangeHandlerOnce() {
+        let textView = makeTextView()
+        textView.string = "ab"
+        textView.setSelectedRange(NSRange(location: 0, length: 2))
+        var consultations = 0
+        textView.shouldChangeTextHandler = { _, _ in
+            consultations += 1
+            return true
+        }
+        let handled = textView.completeMatchingCharacters(
+            forRange: NSRange(location: 0, length: 2),
+            replacementString: "*",
+            strikethroughEnabled: false
+        )
+        XCTAssertTrue(handled)
+        XCTAssertEqual(textView.string, "*ab*")
+        XCTAssertEqual(consultations, 1)
+    }
+
     // MARK: - CommandInterceptingTextView
 
     @MainActor

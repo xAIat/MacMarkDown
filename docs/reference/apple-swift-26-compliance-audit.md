@@ -3,7 +3,7 @@
 **Project**: MacMarkDown  
 **Swift Version**: 6.4  
 **Target Platform**: macOS 26  
-**Audit Date**: 2026-09-15  
+**Audit Date**: 2026-09-15 (verified 2026-12-18)  
 **Auditor**: MacMarkDown Core Team  
 
 ---
@@ -174,22 +174,26 @@ public final class RenderService: @unchecked Sendable {
 
 | # | Check | Status | Notes |
 |---|-------|--------|-------|
-| ST-01 | Every unit test suite runs under XCTest with typed expectations | ✅ PASS | 29 test files under `MacMarkDown/Tests` |
+| ST-01 | Every unit test suite runs under XCTest with typed expectations | ✅ PASS | 36 test files (49 suites, 542 tests) under `MacMarkDown/Tests` |
 | ST-02 | UI- and state-bound suites are `@MainActor`-isolated | ✅ PASS | e.g. `MarkdownTextViewTests`, `AttributedRendererTests`, `ScrollSyncServiceTests`, `FindControllerTests` |
 | ST-03 | Tests build fresh fixtures and tear them down | ✅ PASS | Settings suites use dedicated `UserDefaults` suites; shared stores and queues are reset between cases |
 | ST-04 | Environment-dependent tests skip instead of failing | ✅ PASS | `XCTSkip` guards missing fonts and headless window servers (`FontResolverTests`, `AttributedRendererTests`, `MarkdownTextViewTests`) |
 | ST-05 | Parser and editor coverage includes edge cases | ✅ PASS | `MarkdownParserTests`, `FrontMatterTests`, `SyntaxHighlighterTests`, `EditorSmartEditingTests` |
 | ST-06 | Scroll-sync mapping is covered in both directions | ✅ PASS | `ScrollSyncServiceTests` (forward mapping, clamping, proportional fallback) and `ScrollSyncCoordinatorTests` |
 | ST-07 | Data-safety paths are covered | ✅ PASS | `MarkdownDocumentAutosaveTests`, `DocumentSessionTests`, `UnsavedChangesGuardTests`, `DocumentOpenQueueTests` |
+| ST-08 | Performance and configuration validation have repeatable tests | ✅ PASS | `PerformanceTests` (`XCTest.measure`, run alone via `scripts/benchmark.sh`), `UpdateConfigurationTests` |
+| ST-09 | Accessibility annotations and localization completeness are audited | ✅ PASS | `AccessibilityAuditTests` (source-level VoiceOver annotations and zh-Hans/zh-Hant coverage) |
 
 ### 6.2 Coverage Map
 
 | Area | Suites |
 |------|--------|
-| Parsing | `MarkdownParserTests`, `FrontMatterTests`, `StringExtensionsTests` |
+| Parsing | `MarkdownParserTests`, `MarkdownParserAnchorAndMathTests`, `MarkdownParserCodeProtectionTests`, `FrontMatterTests`, `DocumentOutlineTests`, `MarkdownIncrementalParserTests`, `StringExtensionsTests` |
 | Preview rendering | `AttributedRendererTests`, `InlineStyleRenderingTests`, `PreviewRenderingTests`, `PreviewSupportTests`, `TablePreviewHTMLTests`, `MathPreviewHTMLTests` |
 | Editor | `MarkdownTextViewTests`, `MarkdownTextViewHostTests`, `MarkdownTextViewStandardEditingTests`, `MarkdownEditorCoordinatorTests`, `EditorFormattingTests`, `EditorOperationsTests`, `EditorSmartEditingTests`, `SyntaxHighlighterTests`, `FindControllerTests` |
-| Documents and data safety | `MarkdownDocumentAutosaveTests`, `DocumentSessionTests`, `DocumentOpenQueueTests`, `RecentDocumentsStoreTests`, `UnsavedChangesGuardTests`, `ScriptableDocumentTests` |
+| Documents and data safety | `MarkdownDocumentAutosaveTests`, `DocumentSessionTests`, `DocumentSessionRoutingTests`, `DocumentOpenQueueTests`, `DocumentOpenQueueTakeFirstTests`, `RecentDocumentsStoreTests`, `UnsavedChangesGuardTests`, `UnsavedChangesGuardMultiDocumentTests`, `ScriptableDocumentTests` |
+| Export, plug-ins and app integration | `ExportServiceTests`, `ExportHardeningTests`, `HTMLExportEnhancementTests`, `PlugInManagerTests`, `UpdateConfigurationTests`, `AppURLSchemeTests` |
+| Performance and audits | `PerformanceTests`, `AccessibilityAuditTests` |
 | Scroll sync | `ScrollSyncServiceTests`, `ScrollSyncCoordinatorTests` |
 | Themes and preferences | `EditorThemeStyleFileTests`, `PreferencesTests`, `FontResolverTests` |
 
@@ -258,7 +262,7 @@ No hard failures. All code compiles and passes with strict concurrency enabled.
 |---|------|----------|-------|--------|
 | AI-01 | Comment the rationale for every `nonisolated(unsafe)` member | Low | Core Team | Sprint 2 |
 | AI-02 | Move document load/save off the main actor with structured concurrency and `sending` values | Medium | Core Team | Sprint 3 |
-| AI-03 | Add performance baselines for `MarkdownParser`, `MarkdownTextView` viewport layout and `MarkdownSyntaxHighlighter` | Medium | Core Team | Sprint 3 |
+| AI-03 | Add performance baselines for `MarkdownParser`, `MarkdownTextView` viewport layout and `MarkdownSyntaxHighlighter` | ✅ Done | Core Team | `PerformanceTests` + `scripts/benchmark.sh` cover parser, incremental parse, highlighter, scroll sync, find, outline lookup and attributed rendering |
 | AI-04 | Cover `PreviewWebBlockView` with layout tests and keep the WebKit surface limited to table/math blocks | Medium | Core Team | Sprint 3 |
 | AI-05 | Add a CI check that treats new strict-concurrency diagnostics as failures | Low | Core Team | Sprint 4 |
 
@@ -274,4 +278,4 @@ No hard failures. All code compiles and passes with strict concurrency enabled.
 
 *This audit is a living document. It will be updated as the project progresses through development sprints.*
 
-*Last updated: 2026-09-15*
+*Last updated: 2026-12-19*

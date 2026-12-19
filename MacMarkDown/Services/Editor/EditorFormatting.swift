@@ -5,7 +5,8 @@ public enum EditorFormatCommand: String, Sendable, CaseIterable {
     case paragraph, h1, h2, h3, h4, h5, h6
     case strong, emphasis, inlineCode, strikethrough
     case underline, highlight, comment
-    case unorderedList, orderedList, blockquote, codeBlock
+    case unorderedList, orderedList, taskList, blockquote, codeBlock
+    case horizontalRule
     case link, image
     case indent, unindent
     case newParagraph
@@ -53,16 +54,25 @@ public enum EditorFormatting {
             result = EditorOperations.toggleMarkup(in: text, selectedRange: range, prefix: "```\n", suffix: "\n```")
         case .unorderedList:
             result = EditorOperations.toggleBlock(
-                in: text, selectedRange: range, pattern: #"^[\*\-\+] \S"#, prefix: listMarker
+                in: text, selectedRange: range, pattern: #"^([*+-] )"#, prefix: listMarker
             )
         case .orderedList:
             result = EditorOperations.toggleBlock(
-                in: text, selectedRange: range, pattern: #"^[0-9]+ \S"#, prefix: "1. "
+                in: text, selectedRange: range, pattern: #"^([0-9]+\. )"#, prefix: "1. "
+            )
+        case .taskList:
+            result = EditorOperations.toggleBlock(
+                in: text,
+                selectedRange: range,
+                pattern: #"^([*+-] \[[ xX]\] )"#,
+                prefix: "- [ ] "
             )
         case .blockquote:
             result = EditorOperations.toggleBlock(
-                in: text, selectedRange: range, pattern: #"^> \S"#, prefix: "> "
+                in: text, selectedRange: range, pattern: #"^(> )"#, prefix: "> "
             )
+        case .horizontalRule:
+            result = EditorOperations.insertHorizontalRule(in: text, selectedRange: range)
         case .link:
             result = EditorOperations.toggleMarkup(
                 in: text, selectedRange: range, prefix: "[", suffix: "](url)", placeholder: "link text"

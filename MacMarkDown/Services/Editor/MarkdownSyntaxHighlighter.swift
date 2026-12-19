@@ -39,9 +39,16 @@ public struct MarkdownSyntaxHighlighter {
     /// Applies base + token attributes to `storage` (typically the editor's
     /// text storage). Nested calls are safe: the storage is wrapped in
     /// `beginEditing()`/`endEditing()`.
-    public func apply(to storage: NSTextStorage, font: NSFont, paragraphStyle: NSParagraphStyle) {
+    ///
+    /// Returns the ranges of the fenced-code delimiter lines so the caller can
+    /// reuse them for incremental updates (`applyIncremental`).
+    @discardableResult
+    public func apply(to storage: NSTextStorage, font: NSFont, paragraphStyle: NSParagraphStyle) -> [NSRange] {
         let content = storage.string as NSString
-        guard content.length > 0 else { return }
+        guard content.length > 0 else { return [] }
+
+        let lines = Self.lineRanges(in: content)
+        let fences = Self.scanFences(in: lines, content: content)
 
         storage.beginEditing()
         defer { storage.endEditing() }
@@ -51,21 +58,135 @@ public struct MarkdownSyntaxHighlighter {
             range: NSRange(location: 0, length: content.length)
         )
 
-        let codeBlockRanges = Self.fencedCodeBlockRanges(in: content)
-        for range in codeBlockRanges {
-            storage.addAttributes(codeAttributes(inline: false), range: range)
-        }
-        for range in Self.indentedCodeLineRanges(in: content) {
+        for range in fences.blocks {
             storage.addAttributes(codeAttributes(inline: false), range: range)
         }
 
-        for lineRange in Self.lineRanges(in: content) {
-            let inCodeBlock = codeBlockRanges.contains { range in
-                range.intersection(lineRange)?.length ?? 0 > 0
+        // One pass over the lines, with a moving code-block cursor instead of
+        // a linear `contains` per line.
+        var blockIndex = 0
+        for lineRange in lines {
+            while blockIndex < fences.blocks.count,
+                  NSMaxRange(fences.blocks[blockIndex]) <= lineRange.location {
+                blockIndex += 1
             }
-            if inCodeBlock { continue }
+            if blockIndex < fences.blocks.count {
+                let block = fences.blocks[blockIndex]
+                if block.location <= lineRange.location, lineRange.location < NSMaxRange(block) {
+                    continue
+                }
+            }
             highlightLine(content, lineRange: lineRange, storage: storage, font: font)
         }
+        return fences.markers
+    }
+
+    /// Re-highlights only the lines affected by a text edit. Returns the new
+    /// fence-delimiter marker ranges, or `nil` when the edit touched a fence
+    /// delimiter (or the previous state is unknown) so the caller must fall
+    /// back to a full `apply`.
+    ///
+    /// `changedRange` is the edited range in the *updated* text and
+    /// `changeInLength` is `NSTextStorage.changeInLength`.
+    @discardableResult
+    public func applyIncremental(
+        to storage: NSTextStorage,
+        font: NSFont,
+        paragraphStyle: NSParagraphStyle,
+        changedRange: NSRange,
+        changeInLength: Int,
+        previousFenceMarkers: [NSRange]?
+    ) -> [NSRange]? {
+        guard let previousFenceMarkers else { return nil }
+        let content = storage.string as NSString
+        guard content.length > 0 else { return [] }
+        guard changedRange.location != NSNotFound else { return nil }
+
+        let editStart = min(max(0, changedRange.location), content.length)
+        let editLength = min(max(0, changedRange.length), content.length - editStart)
+        let oldLength = editLength - changeInLength
+        guard oldLength >= 0 else { return nil }
+        let oldEnd = editStart + oldLength
+
+        // An edit on or immediately next to a fence delimiter line can alter
+        // the fence pairing for the rest of the document: fall back to a full
+        // pass so code-block membership can never drift.
+        for marker in previousFenceMarkers {
+            if oldLength == 0 {
+                if editStart >= marker.location, editStart <= NSMaxRange(marker) { return nil }
+            } else if editStart <= NSMaxRange(marker), oldEnd >= marker.location {
+                return nil
+            }
+        }
+
+        let lines = Self.lineRanges(in: content)
+        guard !lines.isEmpty else { return [] }
+        let fences = Self.scanFences(in: lines, content: content)
+
+        // Shift the previous delimiters past the edit and verify the fence
+        // structure is unchanged; otherwise the whole document may have
+        // different code blocks.
+        var shifted: [NSRange] = []
+        shifted.reserveCapacity(previousFenceMarkers.count)
+        for marker in previousFenceMarkers {
+            if marker.location >= oldEnd {
+                shifted.append(NSRange(
+                    location: marker.location + changeInLength,
+                    length: marker.length
+                ))
+            } else if NSMaxRange(marker) <= editStart {
+                shifted.append(marker)
+            } else {
+                return nil
+            }
+        }
+        guard shifted == fences.markers else { return nil }
+
+        let firstLine = Self.lineIndex(containing: editStart, lines: lines)
+        let lastProbe: Int
+        if editLength == 0 {
+            lastProbe = min(editStart, content.length - 1)
+        } else {
+            lastProbe = min(editStart + editLength - 1, content.length - 1)
+        }
+        let lastLine = Self.lineIndex(containing: lastProbe, lines: lines)
+        // Include one context line on either side: a setext underline heading
+        // styles the previous line, and an edit can change which line an
+        // underline follows.
+        let first = max(0, firstLine - 1)
+        let last = min(lines.count - 1, lastLine + 1)
+        let rangeStart = lines[first].location
+        let rangeEnd = last + 1 < lines.count ? lines[last + 1].location : content.length
+
+        storage.beginEditing()
+        defer { storage.endEditing() }
+
+        storage.setAttributes(
+            baseAttributes(font: font, paragraphStyle: paragraphStyle),
+            range: NSRange(location: rangeStart, length: rangeEnd - rangeStart)
+        )
+
+        var blockIndex = 0
+        for index in first...last {
+            let lineRange = lines[index]
+            while blockIndex < fences.blocks.count,
+                  NSMaxRange(fences.blocks[blockIndex]) <= lineRange.location {
+                blockIndex += 1
+            }
+            if blockIndex < fences.blocks.count {
+                let block = fences.blocks[blockIndex]
+                if block.location <= lineRange.location, lineRange.location < NSMaxRange(block) {
+                    var codeRange = lineRange
+                    if NSMaxRange(lineRange) < NSMaxRange(block), NSMaxRange(lineRange) < content.length {
+                        codeRange.length += 1
+                    }
+                    storage.addAttributes(codeAttributes(inline: false), range: codeRange)
+                    continue
+                }
+            }
+            highlightLine(content, lineRange: lineRange, storage: storage, font: font)
+        }
+        return fences.markers
     }
 
     // MARK: - Base / code attributes
@@ -285,53 +406,117 @@ public struct MarkdownSyntaxHighlighter {
 
     static func lineRanges(in ns: NSString) -> [NSRange] {
         var ranges: [NSRange] = []
-        var location = 0
-        while location <= ns.length {
-            let lineEnd = ns.range(
-                of: "\n",
-                options: [],
-                range: NSRange(location: location, length: ns.length - location)
-            ).location
-            if lineEnd == NSNotFound {
-                if location < ns.length {
-                    ranges.append(NSRange(location: location, length: ns.length - location))
-                }
-                break
+        let length = ns.length
+        var lineStart = 0
+        var index = 0
+        while index < length {
+            if ns.character(at: index) == 10 {
+                ranges.append(NSRange(location: lineStart, length: index - lineStart))
+                lineStart = index + 1
             }
-            ranges.append(NSRange(location: location, length: lineEnd - location))
-            location = lineEnd + 1
+            index += 1
+        }
+        if lineStart < length {
+            ranges.append(NSRange(location: lineStart, length: length - lineStart))
         }
         return ranges
+    }
+
+    /// Index into `lines` of the line containing `location` (the last line
+    /// whose start is at or before `location`).
+    static func lineIndex(containing location: Int, lines: [NSRange]) -> Int {
+        var low = 0
+        var high = lines.count
+        while low < high {
+            let mid = (low + high) / 2
+            if lines[mid].location <= location {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        return max(0, low - 1)
+    }
+
+    /// A fenced-code delimiter token at the start of a line.
+    private struct FenceToken {
+        var character: unichar
+        var count: Int
+        var restStart: Int
+    }
+
+    private static func fenceToken(in lineRange: NSRange, content: NSString) -> FenceToken? {
+        let end = NSMaxRange(lineRange)
+        var index = lineRange.location
+        var spaces = 0
+        while index < end, spaces < 4, content.character(at: index) == 0x20 {
+            index += 1
+            spaces += 1
+        }
+        guard spaces <= 3, index < end else { return nil }
+        let character = content.character(at: index)
+        guard character == 0x60 || character == 0x7E else { return nil }
+        let markerStart = index
+        while index < end, content.character(at: index) == character {
+            index += 1
+        }
+        let count = index - markerStart
+        guard count >= 3 else { return nil }
+        return FenceToken(character: character, count: count, restStart: index)
+    }
+
+    private static func isClosingFence(
+        _ token: FenceToken,
+        in lineRange: NSRange,
+        content: NSString,
+        openToken: FenceToken
+    ) -> Bool {
+        guard token.character == openToken.character, token.count >= openToken.count else { return false }
+        let restLength = NSMaxRange(lineRange) - token.restStart
+        guard restLength > 0 else { return true }
+        let rest = content.substring(with: NSRange(location: token.restStart, length: restLength))
+        return rest.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Scans fenced code blocks and their delimiter-line ranges in one pass.
+    static func scanFences(
+        in lines: [NSRange],
+        content: NSString
+    ) -> (blocks: [NSRange], markers: [NSRange]) {
+        var blocks: [NSRange] = []
+        var markers: [NSRange] = []
+        var openIndex: Int?
+        var openToken: FenceToken?
+
+        for (index, lineRange) in lines.enumerated() {
+            guard let token = fenceToken(in: lineRange, content: content) else { continue }
+            if let oi = openIndex, let ot = openToken {
+                if isClosingFence(token, in: lineRange, content: content, openToken: ot) {
+                    blocks.append(NSRange(
+                        location: lines[oi].location,
+                        length: NSMaxRange(lineRange) - lines[oi].location
+                    ))
+                    markers.append(lineRange)
+                    openIndex = nil
+                    openToken = nil
+                }
+            } else {
+                openIndex = index
+                openToken = token
+                markers.append(lineRange)
+            }
+        }
+        if let openIndex {
+            let start = lines[openIndex].location
+            blocks.append(NSRange(location: start, length: content.length - start))
+        }
+        return (blocks, markers)
     }
 
     /// Ranges of fenced code blocks (``` or ~~~), including their fences.
     static func fencedCodeBlockRanges(in ns: NSString) -> [NSRange] {
         let lines = lineRanges(in: ns)
-        var result: [NSRange] = []
-        var openIndex: Int?
-        var openMarker: String?
-
-        for (index, lineRange) in lines.enumerated() {
-            let line = ns.substring(with: lineRange)
-            if let oIndex = openIndex, let oMarker = openMarker {
-                if closingFence(in: line, openMarker: oMarker) != nil {
-                    result.append(NSRange(
-                        location: lines[oIndex].location,
-                        length: lineRange.location + lineRange.length - lines[oIndex].location
-                    ))
-                    openIndex = nil
-                    openMarker = nil
-                }
-            } else if let marker = openingFence(in: line) {
-                openIndex = index
-                openMarker = marker
-            }
-        }
-        if let openIndex {
-            let start = lines[openIndex].location
-            result.append(NSRange(location: start, length: ns.length - start))
-        }
-        return result
+        return scanFences(in: lines, content: ns).blocks
     }
 
     /// Ranges of indented code-block lines (leading tab, or 4+ spaces).
@@ -342,26 +527,6 @@ public struct MarkdownSyntaxHighlighter {
                 in: line, range: NSRange(location: 0, length: (line as NSString).length)
             ) != nil
         }
-    }
-
-    private static func openingFence(in line: String) -> String? {
-        guard let match = fenceRegex.firstMatch(
-            in: line, range: NSRange(location: 0, length: (line as NSString).length)
-        ) else { return nil }
-        let marker = (line as NSString).substring(with: match.range(at: 1))
-        return marker.isEmpty ? nil : marker
-    }
-
-    private static func closingFence(in line: String, openMarker: String) -> String? {
-        guard let match = fenceRegex.firstMatch(
-            in: line, range: NSRange(location: 0, length: (line as NSString).length)
-        ) else { return nil }
-        let marker = (line as NSString).substring(with: match.range(at: 1))
-        guard !marker.isEmpty else { return nil }
-        guard marker.last == openMarker.last, marker.count >= openMarker.count else { return nil }
-        // A closing fence must have nothing but trailing whitespace after it.
-        let rest = (line as NSString).substring(from: match.range.location + match.range.length)
-        return rest.trimmingCharacters(in: .whitespaces).isEmpty ? marker : nil
     }
 
     // MARK: - Regular expressions

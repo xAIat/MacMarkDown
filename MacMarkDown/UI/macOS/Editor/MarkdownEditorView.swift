@@ -57,6 +57,10 @@ struct MarkdownEditorView: NSViewRepresentable {
     /// as a document load: it replaces the text wholesale and clears its undo
     /// history instead of applying an undoable diff.
     var undoResetGeneration: Int = 0
+    /// Bumped when a command asks to reveal the current selection even if the
+    /// selection value itself did not change (e.g. clicking the same outline
+    /// heading after scrolling away).
+    var selectionScrollGeneration: Int = 0
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onTextChange: onTextChange)
@@ -139,10 +143,13 @@ struct MarkdownEditorView: NSViewRepresentable {
             let target = clamped(selection, to: text)
             host.setSelectedRange(target)
             host.scrollRangeToVisible(target)
+            context.coordinator.appliedSelectionScrollGeneration = selectionScrollGeneration
             context.coordinator.applyHighlight()
-        } else if host.selectedRange() != selection {
+        } else if host.selectedRange() != selection
+                    || context.coordinator.appliedSelectionScrollGeneration != selectionScrollGeneration {
             host.setSelectedRange(selection)
             host.scrollRangeToVisible(selection)
+            context.coordinator.appliedSelectionScrollGeneration = selectionScrollGeneration
         }
     }
 
@@ -234,6 +241,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         /// The last `undoResetGeneration` the host consumed (document load/revert
         /// resets). Seeded so the first render with generation 0 is a no-op.
         var appliedUndoResetGeneration = 0
+        var appliedSelectionScrollGeneration = 0
 
         // Smart editing behavior.
         var smartHome = false
@@ -244,6 +252,11 @@ struct MarkdownEditorView: NSViewRepresentable {
         var strikethroughEnabled = false
 
         var editorTheme: EditorTheme { appliedTheme ?? .default }
+
+        /// Fenced-code delimiter ranges from the last highlight pass. `nil`
+        /// until a full pass runs; used to detect whether an edit can change
+        /// the document's fenced-code structure.
+        private var highlightedFenceMarkers: [NSRange]?
 
         private enum S {
             static let insertTab = #selector(NSResponder.insertTab(_:))
@@ -294,8 +307,14 @@ struct MarkdownEditorView: NSViewRepresentable {
                   storage.editedMask.contains(.editedCharacters),
                   let host
             else { return }
+            let editedRange = storage.editedRange
+            let changeInLength = storage.changeInLength
             onTextChange(host.string)
-            applyHighlight()
+            applyHighlightAfterEdit(
+                storage: storage,
+                editedRange: editedRange,
+                changeInLength: changeInLength
+            )
             host.updateSpelling()
         }
 
@@ -401,20 +420,60 @@ struct MarkdownEditorView: NSViewRepresentable {
         // MARK: - Highlighting
 
         func applyHighlight() {
-            guard let storage = host?.textStorage, storage.length > 0 else { return }
+            highlightedFenceMarkers = nil
+            guard let host, let storage = host.textStorage, storage.length > 0 else { return }
+            let (font, paragraph) = highlightFontAndParagraph()
+            highlightedFenceMarkers = MarkdownSyntaxHighlighter(theme: editorTheme).apply(
+                to: storage, font: font, paragraphStyle: paragraph
+            )
+            markLayoutForHeightRemeasurement()
+        }
+
+        /// Re-highlights just the edited lines when the fenced-code structure
+        /// is unchanged, falling back to a full pass otherwise (fence edits,
+        /// first pass, empty documents).
+        private func applyHighlightAfterEdit(
+            storage: NSTextStorage,
+            editedRange: NSRange,
+            changeInLength: Int
+        ) {
+            guard let host, storage.length > 0 else {
+                highlightedFenceMarkers = nil
+                return
+            }
+            let (font, paragraph) = highlightFontAndParagraph()
+            let highlighter = MarkdownSyntaxHighlighter(theme: editorTheme)
+            if let markers = highlighter.applyIncremental(
+                to: storage,
+                font: font,
+                paragraphStyle: paragraph,
+                changedRange: editedRange,
+                changeInLength: changeInLength,
+                previousFenceMarkers: highlightedFenceMarkers
+            ) {
+                highlightedFenceMarkers = markers
+            } else {
+                highlightedFenceMarkers = highlighter.apply(
+                    to: storage, font: font, paragraphStyle: paragraph
+                )
+            }
+            markLayoutForHeightRemeasurement()
+        }
+
+        private func highlightFontAndParagraph() -> (NSFont, NSParagraphStyle) {
             let font = (host?.typingAttributes[.font] as? NSFont)
                 ?? .monospacedSystemFont(ofSize: 14, weight: .regular)
             let paragraph = (host?.typingAttributes[.paragraphStyle] as? NSParagraphStyle)
                 ?? NSParagraphStyle.default
-            MarkdownSyntaxHighlighter(theme: editorTheme).apply(
-                to: storage, font: font, paragraphStyle: paragraph
-            )
-            // Re-applying fonts/paragraph styles across the whole document
-            // invalidates the TextKit layout, which collapses
-            // `usageBoundsForTextContainer` to a partial estimate. Without
-            // forcing a full re-measure the document view shrinks (the editor's
-            // scrollbar gets too long) until a later live-scroll happens to
-            // correct it.
+            return (font, paragraph)
+        }
+
+        private func markLayoutForHeightRemeasurement() {
+            // Re-applying fonts/paragraph styles can invalidate the TextKit
+            // layout, which collapses `usageBoundsForTextContainer` to a
+            // partial estimate. Without forcing a full re-measure the document
+            // view shrinks (the editor's scrollbar gets too long) until a later
+            // live-scroll happens to correct it.
             host?.needsFullHeightMeasurement = true
             host?.needsLayout = true
         }

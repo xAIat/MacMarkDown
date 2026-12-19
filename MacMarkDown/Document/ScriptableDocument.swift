@@ -28,11 +28,7 @@ public final class ScriptableDocument: NSObject {
     }
 
     @objc public var html: String {
-        Renderer(
-            parser: document.parser,
-            theme: document.preferences.previewTheme,
-            options: document.preferences.parseOptions
-        ).renderToHTML(document.text, title: document.displayTitle)
+        document.scriptingHTML()
     }
 
     @objc public var name: String {
@@ -45,10 +41,6 @@ public final class ScriptableDocument: NSObject {
 
     @objc public var file: String? {
         document.fileURL?.path
-    }
-
-    override public func value(forUndefinedKey key: String) -> Any? {
-        nil
     }
 }
 

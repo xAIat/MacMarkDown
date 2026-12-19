@@ -29,17 +29,17 @@ macOS 26 与 Swift 6.4 为 Apple 的开发生态开启了新纪元：SwiftUI、O
 | UI 框架 | SwiftUI；AppKit 仅用于文本表面与 Web 块背后的轻量 `NSViewRepresentable` |
 | 编辑器 | 自定义 TextKit 2 视图（`MarkdownTextView`）：`NSTextContentStorage` → 自定义布局管理器 → `NSTextContainer`，按视口布局并复用片段视图，支持输入法、选区、格式化、智能编辑与无障碍 |
 | 预览 | 同一个 TextKit 2 表面的只读实例；表格与 MathJax 公式隔离在按块创建的 `WKWebView` 中；代码语法高亮为原生实现 |
-| Markdown 解析 | `swift-markdown`（Apple）生成文档树；同一棵解析树同时供预览、导出与滚动锚点使用 |
+| Markdown 解析 | `swift-markdown`（Apple）生成文档树；同一棵解析树同时供预览、导出、大纲与滚动锚点使用；未变的顶层块会被缓存以支持增量解析 |
 | Front matter | `Yams` |
 | 状态管理 | Observation（`@Observable`、`@MainActor`）；`Preferences` 由 `UserDefaults` 支撑 |
-| 设置 | SwiftUI `Settings` 场景，五个面板：通用、Markdown、编辑器、HTML、终端 |
+| 设置 | SwiftUI `Settings` 场景，六个面板：通用、Markdown、编辑器、HTML、终端、插件 |
 | 文档模型 | `MarkdownDocument` 持有文本、front matter 与修改状态；会话注册表为每个文档分配独立窗口；可选的防抖自动保存 |
-| 导出 | AST → HTML 渲染器；HTML、PDF（打印管线）、打印、复制 HTML |
+| 导出 | AST → HTML 渲染器；HTML、PDF（打印管线，支持页眉页脚模板）、批量 HTML/PDF、打印、复制 HTML |
 | 滚动同步 | 基于锚点的 `ScrollSyncService`；默认为编辑器 → 预览，可选双向模式 |
 | CLI | `macmarkdown` 伴生工具（位于 `/usr/local/bin`），可从「设置 ▸ 终端」安装 |
 | URL Scheme | `x-macmarkdown://open?url=…` |
 | 脚本 | 通过随附的 `MacMarkDown.sdef` 支持 AppleScript（`text` 可读写，`html` 只读） |
-| 插件 | 位于 `~/Library/Application Support/MacMarkDown/PlugIns`、实现 `MacMarkDownPlugIn` 的插件包 |
+| 插件 | 位于 `~/Library/Application Support/MacMarkDown/PlugIns`、经代码签名并带 API 版本校验的插件包，实现 `MacMarkDownPlugIn`，可选实现 `MacMarkDownConfigurablePlugIn` |
 | 外观资源 | 编辑器主题（`*.style`）、预览样式（`*.css`）、HTML 模板 |
 | Bundle ID | `com.xaiat.MacMarkDown` |
 | 本地化 | 21 种语言，包括简体中文（`zh-Hans`）与繁体中文（`zh-Hant`） |
@@ -50,7 +50,9 @@ macOS 26 与 Swift 6.4 为 Apple 的开发生态开启了新纪元：SwiftUI、O
 
 - 自定义 TextKit 2 编辑器：快速的按视口布局、平滑滚动、长文档中的 O(1) 跳转、自动换行、允许滚动越过文末。
 - 分屏编辑器 + 实时预览；编辑器可置于左侧或右侧；面板可调整大小；可选最大文本宽度。
-- 格式化工具栏与「格式」菜单：段落与 H1–H6、粗体、斜体、内联代码、删除线、下划线、高亮、注释、无序/有序列表、引用块、代码块、链接、图片、缩进/取消缩进、新段落。
+- 格式化工具栏与「格式」菜单：段落与 H1–H6、粗体、斜体、内联代码、删除线、下划线、高亮、注释、无序/有序/任务列表、引用块、代码块、水平分隔线、链接、图片、缩进/取消缩进、新段落。
+- 大纲侧栏（「显示 ▸ 切换大纲」，⌥⌘O）按文档顺序列出所有标题；选择标题会把光标移到对应行，并让编辑区与预览同步滚动到该位置。行偏移在每次编辑时建立索引，解析器在编辑之间复用未变的顶层块。
+- 工具栏控件、大纲行、查找栏、字数统计与设置字段提供 VoiceOver 标签、值与提示。
 - 智能编辑，每项行为均可单独配置：ASCII 括号/引号与中日韩标点的配对补全、选区包裹、配对字符删除、回车时延续列表/引用块/缩进行、有序列表自动递增、Tab 转空格、选中行缩进/取消缩进、智能 Home。
 - 实时语法高亮，编辑器主题可选。
 - 行号栏、不可见字符显示、拼写检查、朗读（选区或整篇文档）、服务菜单、查找替换。
@@ -79,22 +81,26 @@ macOS 26 与 Swift 6.4 为 Apple 的开发生态开启了新纪元：SwiftUI、O
 ### 3.4 导出与打印
 
 - 导出 HTML，可选内嵌样式与代码高亮。
-- 通过打印管线导出 PDF；打印。
+- 通过打印管线导出 PDF，支持自定义页眉/页脚模板（`{title}`、`{page}`、`{pages}`、`{date}`）；打印使用相同模板。
+- 批量将多个 Markdown 文件导出为 HTML 或 PDF，带进度回调、逐文件失败结果与不覆盖已有文件的唯一文件名。
 - 复制渲染后的 HTML 到剪贴板。
+- 当构建提供 `SUFeedURL` 与 EdDSA 公钥 `SUPublicEDKey` 时，通过 Sparkle 启用自动更新。
 
 ### 3.5 偏好设置
 
-五个面板，全部存储在 `UserDefaults` 中并通过 `Preferences` 观察：
+六个面板，全部存储在 `UserDefaults` 中并通过 `Preferences` 观察：
 
 - **通用**——启动行为、更新偏好（包括预发布通道）、链接目标创建。
 - **Markdown**——手动渲染、扩展开关。
 - **编辑器**——字体与字号、主题、布局（宽度限制、编辑器位置、行距、内边距）、行为（字数统计及类型、同步滚动、双向同步、智能 Home、制表符转换、前缀插入、自动递增、配对补全、列表标记、允许滚动越过文末、文件末尾换行、自动保存、拼写检查、行号、不可见字符）。
 - **HTML**——样式表、模板、可选文本预览、front matter、任务列表、硬换行、目录、语法高亮及调色板、行号、代码块附属信息、MathJax 与行内数学、Mermaid、Graphviz、预览字体、缩放、相对链接的默认目录。
 - **终端**——安装或移除 `macmarkdown` 命令行工具。
+- **插件**——已安装插件的元数据（名称、版本、标识符、API 版本）、可配置插件的设置面板，以及被拒绝插件的原因。
 
 ### 3.6 可扩展性与自动化
 
-- 应用 `PlugIns` 目录中实现 `MacMarkDownPlugIn` 协议的插件包，以菜单命令形式呈现。
+- 应用 `PlugIns` 目录中经代码签名、带 API 版本校验、实现 `MacMarkDownPlugIn` 协议的插件包，以菜单命令形式呈现。插件可声明 `MacMarkDownPlugInAPIVersion`（默认 1），过高版本会被拒绝并记录原因；`MacMarkDownConfigurablePlugIn` 提供可选设置视图。
+- 通过 Sparkle 提供自动更新，并使用可测试的 `UpdateConfiguration` 校验器：当 feed URL 或公钥缺失、不安全或为占位值时隐藏更新器。
 - 通过随附的脚本定义支持 AppleScript：聚焦文档的 `text`（可读写）与 `html`（只读），以及标准套件。
 - `x-macmarkdown://open?url=…` URL Scheme，供其他应用与工具调用。
 - `macmarkdown` CLI：在应用下次启动时打开文件，或把通过管道传入的标准输入读入新文档。
@@ -107,7 +113,7 @@ macOS 26 与 Swift 6.4 为 Apple 的开发生态开启了新纪元：SwiftUI、O
 | 1 | 基础 | 工程脚手架、应用/窗口/文档模型、分屏 `DocumentView`、编辑器与预览表面、基础解析 → 渲染、打开/保存/自动保存 | 能打开一个 Markdown 文件、编辑、保存，并看到实时预览 |
 | 2 | 渲染 | 完整渲染管线（RFC-002）、扩展开关、主题/样式/模板、MathJax/Mermaid/Graphviz 块、导出 | 每个受支持的 Markdown 扩展与块类型都有渲染测试覆盖，且预览与 HTML 导出基于同一棵解析树、结果一致 |
 | 3 | 编辑器 | TextKit 2 表面：视口布局、选区、输入法、撤销、标准编辑命令、无障碍、行号栏、不可见字符 | 编辑器通过其行为测试套件（编辑、输入法、选区、无障碍），并在万行以上文档中保持流畅 |
-| 4 | 进阶 | 格式化工具栏与命令、智能编辑、语法高亮、字数统计、查找替换、拖放、滚动同步、导出界面、设置面板 | 完整的日常编辑工作流可用，且每条格式化命令与每项智能编辑行为都有单元测试 |
+| 4 | 进阶 | 格式化工具栏与命令、大纲侧栏、智能编辑、语法高亮、字数统计、查找替换、拖放、滚动同步、导出界面、设置面板 | 完整的日常编辑工作流可用，且每条格式化命令与每项智能编辑行为都有单元测试 |
 | 5 | 打磨 | CLI、URL Scheme、AppleScript、插件、21 种语言本地化、性能专项、文档 | 应用已准备好作为主力 Markdown 编辑器投入日常使用 |
 
 每个阶段都在其自身的验收测试与既定标准通过后结束。

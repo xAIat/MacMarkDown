@@ -1,8 +1,14 @@
 import Foundation
+import os
 
 /// Loads bundled resources (preview stylesheets, editor themes and HTML
 /// templates). Resources live under `Resources/` in the app/framework bundle.
 public enum ResourceLoader {
+
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "MacMarkDown",
+        category: "ResourceLoader"
+    )
 
     /// The bundle that carries the resources. The SwiftUI preview and the
     /// tests both resolve the framework bundle.
@@ -21,7 +27,14 @@ public enum ResourceLoader {
             bundle.url(forResource: name, withExtension: nil),
         ]
         guard let url = candidates.compactMap({ $0 }).first else { return nil }
-        return try? String(contentsOf: url, encoding: .utf8)
+        do {
+            return try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            logger.error(
+                "Failed to read resource \(name, privacy: .public) in \(directory, privacy: .public): \(error.localizedDescription, privacy: .public)"
+            )
+            return nil
+        }
     }
 
     /// The CSS stylesheet bundled for a preview theme name, if one exists

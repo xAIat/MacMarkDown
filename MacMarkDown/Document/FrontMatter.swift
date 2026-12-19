@@ -57,12 +57,25 @@ public struct FrontMatter: Sendable, Equatable {
     /// Flattened `key → display string` view, kept for callers that only need
     /// a simple dictionary (e.g. title fallback and legacy tests).
     public var data: [String: String] {
-        Dictionary(uniqueKeysWithValues: entries.map { ($0.key, $0.value.displayString) })
+        var result: [String: String] = [:]
+        for entry in entries {
+            result[entry.key] = entry.value.displayString
+        }
+        return result
     }
 
     /// Attempt to extract front matter from raw Markdown text.
     public static func extract(from text: String) -> FrontMatter? {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        var normalized = text
+        if normalized.unicodeScalars.first == "\u{FEFF}" {
+            normalized = String(normalized.unicodeScalars.dropFirst())
+        }
+        if normalized.unicodeScalars.contains("\r") {
+            normalized = normalized
+                .replacingOccurrences(of: "\r\n", with: "\n")
+                .replacingOccurrences(of: "\r", with: "\n")
+        }
+        let lines = normalized.split(separator: "\n", omittingEmptySubsequences: false)
         guard lines.count >= 2 else { return nil }
         guard lines[0].trimmingCharacters(in: .whitespaces) == "---" else { return nil }
 
@@ -98,30 +111,34 @@ public struct FrontMatter: Sendable, Equatable {
     // MARK: - YAML conversion
 
     private static func parseEntries(_ yaml: String) -> [FrontMatterEntry] {
-        guard let object = try? Yams.load(yaml: yaml) else { return [] }
-        guard let mapping = object as? [String: Any] else { return [] }
-        return mapping.keys.sorted().map { key in
-            FrontMatterEntry(key: key, value: value(from: mapping[key]!))
+        guard let node = try? Yams.compose(yaml: yaml),
+              case let .mapping(mapping) = node
+        else { return [] }
+        return entries(from: mapping)
+    }
+
+    /// Walks the composed YAML nodes instead of a `Dictionary` so the original
+    /// key order (and duplicate keys) survive parsing.
+    private static func entries(from mapping: Node.Mapping) -> [FrontMatterEntry] {
+        mapping.compactMap { pair in
+            guard let key = pair.key.string else { return nil }
+            return FrontMatterEntry(key: key, value: value(from: pair.value))
         }
     }
 
-    private static func value(from object: Any) -> FrontMatterValue {
-        if let mapping = object as? [String: Any] {
-            return .map(mapping.keys.sorted().map { key in
-                FrontMatterEntry(key: key, value: value(from: mapping[key]!))
-            })
+    private static func value(from node: Node) -> FrontMatterValue {
+        switch node {
+        case .mapping(let mapping):
+            return .map(entries(from: mapping))
+        case .sequence(let sequence):
+            return .list(sequence.map(value(from:)))
+        case .scalar:
+            if let bool = node.bool {
+                return .scalar(bool ? "true" : "false")
+            }
+            return .scalar(node.string ?? "")
+        case .alias:
+            return .scalar(node.string ?? "")
         }
-        if let mapping = object as? [AnyHashable: Any] {
-            let pairs = mapping.map { (String(describing: $0.key), $0.value) }
-                .sorted { $0.0 < $1.0 }
-            return .map(pairs.map { FrontMatterEntry(key: $0.0, value: value(from: $0.1)) })
-        }
-        if let array = object as? [Any] {
-            return .list(array.map(value(from:)))
-        }
-        if let bool = object as? Bool {
-            return .scalar(bool ? "true" : "false")
-        }
-        return .scalar(String(describing: object))
     }
 }

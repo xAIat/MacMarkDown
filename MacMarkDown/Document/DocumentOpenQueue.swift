@@ -24,6 +24,15 @@ public final class DocumentOpenQueue {
         NotificationCenter.default.post(name: .openDocumentFiles, object: nil)
     }
 
+    /// Records `urls` without broadcasting `.openDocumentFiles`. Used when a
+    /// fresh window is about to be created for them, so existing key windows
+    /// cannot steal the request.
+    public func enqueueSilently(_ urls: [URL]) {
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty else { return }
+        pending.append(contentsOf: files)
+    }
+
     /// Returns and clears the URLs waiting to be opened.
     public func takeAll() -> [URL] {
         defer { pending.removeAll() }

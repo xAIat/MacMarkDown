@@ -159,6 +159,23 @@ final class ScrollSyncServiceTests: XCTestCase {
         XCTAssertEqual(target, 125, accuracy: 0.01)
     }
 
+    /// A real anchor at Y == 0 must be treated as a bracket, not as the
+    /// "not found" sentinel the old `maxY == 0` check used.
+    func testAnchorAtZeroYIsUsedAsBracket() {
+        let service = makeService(
+            editorAnchors: [0, 40],
+            previewAnchors: [100, 500]
+        )
+        let target = service.previewOffset(
+            forEditorOffset: 0,
+            editorContentHeight: 100,
+            editorVisibleHeight: 20,
+            previewContentHeight: 1200,
+            previewVisibleHeight: 200
+        )
+        XCTAssertEqual(target, 100, accuracy: 0.01)
+    }
+
     /// Unequal anchor counts fall back to the common prefix (1:1 pairing).
     func testUnequalAnchorCountsUseCommonPrefix() {
         let service = makeService(editorAnchors: [0, 40], previewAnchors: [0, 500, 1000])

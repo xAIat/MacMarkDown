@@ -130,6 +130,10 @@ extension MarkdownTextView: @MainActor NSServicesMenuRequestor {
                 mathPlaceholders.append((range, math.plainText))
                 return
             }
+            if let diagram = value as? DiagramPreviewHTML.Attachment {
+                mathPlaceholders.append((range, diagram.plainText))
+                return
+            }
             guard let table = value as? TablePreviewHTML.Attachment else { return }
             let token = "MACMARKDOWNTABLE\(markups.count)TOKEN"
             markups.append(table.html)
@@ -185,6 +189,8 @@ extension MarkdownTextView: @MainActor NSServicesMenuRequestor {
                 text = table.plainText
             } else if let math = value as? MathPreviewHTML.Attachment {
                 text = math.plainText
+            } else if let diagram = value as? DiagramPreviewHTML.Attachment {
+                text = diagram.plainText
             } else {
                 return
             }

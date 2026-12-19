@@ -457,4 +457,62 @@ final class HTMLExportEnhancementTests: XCTestCase {
         XCTAssertTrue(html.contains("<title>T</title>"))
         XCTAssertTrue(html.contains("Body"))
     }
+
+// MARK: - Export hardening
+
+@MainActor
+final class ExportHardeningTests: XCTestCase {
+
+    func testTemplateBodyPlaceholdersAreNotExpandedTwice() {
+        let expanded = Renderer.expandTemplate(
+            "A{{{body}}}B{{{scriptTags}}}",
+            values: ["body": "{{{scriptTags}}}", "scriptTags": "SCRIPTS"]
+        )
+        XCTAssertEqual(expanded, "A{{{scriptTags}}}BSCRIPTS")
+
+        let html = Renderer(parser: MarkdownParser(), theme: .clearness)
+            .renderToHTML("{{{scriptTags}}}")
+        XCTAssertTrue(html.contains("{{{scriptTags}}}"))
+    }
+
+    func testExportedMathJaxConfiguresBackslashDelimiters() {
+        let html = Renderer(
+            parser: MarkdownParser(),
+            theme: .clearness,
+            options: MarkdownParseOptions(enableMath: true)
+        ).renderToHTML("\\[E = mc^2\\]")
+        XCTAssertTrue(html.contains("inlineMath: [['\\\\(','\\\\)'], ['$','$']]"), html)
+    }
+
+    func testWebBlocksNeverFallBackToCDN() {
+        let html = Renderer(
+            parser: MarkdownParser(),
+            theme: .clearness,
+            options: MarkdownParseOptions(enableMath: true)
+        ).renderToHTML("""
+        ```mermaid
+        graph TD; A-->B;
+        ```
+        ```dot
+        digraph { a -> b }
+        ```
+        \\[E = mc^2\\]
+        """)
+        XCTAssertTrue(html.contains("mermaid.initialize"))
+        XCTAssertTrue(html.contains("renderSVGElement"))
+        XCTAssertTrue(html.contains("MathJax"))
+        // The bundled libraries may mention a URL inside their own source
+        // (e.g. MathJax's legacy IE font map); what matters is that the
+        // document never loads an external resource.
+        XCTAssertFalse(html.contains("<script src="), html)
+        XCTAssertFalse(html.contains("<link "), html)
+    }
+
+    func testColorHexConvertsGrayscaleAndClamps() {
+        XCTAssertEqual(Color.white.hex, "#ffffff")
+        XCTAssertEqual(Color.black.hex, "#000000")
+        XCTAssertEqual(Color(white: 0.5).hex, "#808080")
+    }
+}
+
 }

@@ -13,7 +13,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
 ![License](https://img.shields.io/badge/license-MIT-2ea44f)
-![Tests](https://img.shields.io/badge/tests-414%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-542%20passing-2ea44f)
 
 </div>
 
@@ -85,13 +85,13 @@ account or a network connection.
 
 | Metric | Value |
 |--------|-------|
-| Language | 100% Swift — 16,851 lines of app and framework code |
-| Tests | 414 unit tests (6,316 lines) across 29 suites |
+| Language | 100% Swift — 19,914 lines of app, framework and CLI code |
+| Tests | 542 unit tests (8,655 lines) across 49 suites |
 | Targets | 4 — app, framework, CLI and test bundle |
 | Markdown engine | Apple's swift-markdown + Yams, wrapped by a native `MarkdownElement` tree |
 | Themes | 15 editor themes · 6 preview styles |
 | Localization | 21 locales, including Simplified and Traditional Chinese |
-| Third-party Swift packages | 2 — swift-markdown and Yams |
+| Third-party Swift packages | 3 — swift-markdown, Yams and Sparkle |
 
 ---
 
@@ -102,8 +102,14 @@ account or a network connection.
 - A custom **TextKit 2 editor** with viewport-based layout, precise
   caret/selection geometry, line wrapping and scroll-past-end.
 - **Formatting commands** for the whole Markdown toolbox — headings, emphasis,
-  lists, quotes, links, images, code and rules — from the Format menu, the
-  toolbar or the Touch Bar.
+  lists (including task lists), quotes, links, images, code and horizontal
+  rules — from the Format menu, the toolbar or the Touch Bar.
+- **Outline sidebar** listing every heading in document order; click one to
+  move the caret to its line and scroll the editor and preview to it (⌥⌘O).
+  Line offsets are indexed once per edit, and the parser caches unchanged
+  top-level blocks between edits for fast incremental re-parses.
+- **Accessible controls** — toolbar buttons, outline headings, find bar, word
+  count and settings fields carry explicit VoiceOver labels, values and hints.
 - **Smart editing**, each behavior individually configurable: matching-character
   completion (ASCII and CJK), list/quote continuation on Return, automatic
   ordered-list numbering, Tab-to-spaces, Smart Home, and more.
@@ -151,15 +157,19 @@ Settings → Markdown / HTML:
 
 - **Export HTML** with the bundled template and stylesheet, optional inline
   styles and syntax highlighting.
-- **Export PDF** through the macOS print pipeline, plus **Print** and
-  **Page Setup**.
+- **Export PDF** through the macOS print pipeline with customizable page
+  headers and footers (`{title}`, `{page}`, `{pages}`, `{date}`), plus **Print**
+  and **Page Setup**.
+- **Batch Export** several Markdown files to HTML or PDF in one pass, with
+  progress, per-file failure reporting and non-destructive unique output names.
 - **Copy HTML** to the clipboard.
 - **AppleScript** — read and write a document's `text`, read its rendered
   `html`.
 - **URL scheme** — `x-macmarkdown://open?url=…` opens a file from other apps
   and scripts.
 - **Command-line tool** — `macmarkdown [files…]`, or pipe Markdown into it.
-- **Plug-ins** — `.macmarkdown-plugin` bundles add their own menu items.
+- **Plug-ins** — `.macmarkdown-plugin` bundles add their own menu items,
+  optional settings views, bundle metadata and API-version validation.
 
 ### Customization
 
@@ -167,8 +177,10 @@ Settings → Markdown / HTML:
   runtime, plus user-installable themes.
 - Selectable code-highlight palettes for fenced code.
 - HTML export template selection.
-- Five Settings panes — **General**, **Markdown**, **Editor**, **HTML** and
-  **Terminal** — with a reset button on every slider.
+- Six Settings panes — **General**, **Markdown**, **Editor**, **HTML**,
+  **Terminal** and **Plug-ins** — with a reset button on every slider.
+- **Sparkle updates** — real automatic updates when a build supplies an HTTPS
+  `SUFeedURL` and EdDSA `SUPublicEDKey`; unconfigured builds hide the menu.
 - Editor on the left or right, adjustable insets, line spacing, maximum text
   width and 1:1 / 1:3 / 3:1 split ratios.
 
@@ -230,9 +242,10 @@ xcodegen generate
 
 ```bash
 ./scripts/build.sh              # build verification (debug or release)
-./scripts/test.sh               # run the 414 unit tests
+./scripts/test.sh               # run the 542 unit tests
 ./scripts/test.sh --coverage    # …with code coverage
 ./scripts/lint.sh               # strict-concurrency and style checks
+./scripts/benchmark.sh          # run the XCTest performance benchmarks
 ```
 
 ---
@@ -251,9 +264,11 @@ xcodegen generate
 | Highlight | ⇧⌘H | Indent / Unindent | ⌘] / ⌘[ |
 | Comment | ⌥⌘/ | New paragraph | ⌘Return |
 | Find | ⌘F | Render now | ⌘R |
-| Export HTML | ⌘E | Export PDF | ⇧⌘E |
+| Export HTML | ⇧⌘E | Export PDF | ⌥⌘E |
 | Copy HTML | ⌥⌘C | Print | ⌘P |
 | Toggle toolbar | ⌥⌘T | Page setup | ⇧⌘P |
+| Toggle editor pane | ⌃⌘1 | Toggle preview pane | ⌃⌘2 |
+| Toggle outline | ⌥⌘O | Task list / horizontal rule | Format menu |
 
 ### Command-line tool
 
@@ -288,10 +303,16 @@ end tell
 ### Plug-ins
 
 Drop a `.macmarkdown-plugin` bundle into
-`~/Library/Application Support/MacMarkDown/PlugIns`. The bundle's principal
-class implements `name` and `run(_:)`, and each plug-in gets an item in the
-**Plug-ins** menu. Choose **Plug-ins → Reload Plug-ins** after adding or
-removing one.
+`~/Library/Application Support/MacMarkDown/PlugIns`. The bundle must carry a
+valid code signature (locally built bundles can be ad-hoc signed with
+`codesign --force --sign - YourPlugin.macmarkdown-plugin`); unsigned or
+tampered bundles are skipped. The bundle's principal class implements `name`
+and `run(_:)`, and each plug-in gets an item in the **Plug-ins** menu. Bundles
+may declare `MacMarkDownPlugInAPIVersion` in Info.plist (default `1`); newer
+versions than the app supports are rejected with a reason shown in
+**Settings → Plug-ins**. Plug-ins that also implement
+`MacMarkDownConfigurablePlugIn` expose a settings view through the same pane.
+Choose **Plug-ins → Reload Plug-ins** after adding or removing one.
 
 ---
 
@@ -314,24 +335,24 @@ shell around a framework that holds all core logic.
 | MathJax (bundled) | TeX → SVG for the preview and exported HTML |
 | Mermaid (bundled) | Diagrams in exported HTML |
 | Viz.js / Graphviz (bundled) | Diagrams in exported HTML |
-| Sparkle (placeholder) | Update feed configuration, opt-in |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | Automatic updates; the updater starts and **Check for Updates…** appears only when a real HTTPS `SUFeedURL` and `SUPublicEDKey` build setting are provided |
 
 ```text
 MacMarkDown/
 ├── Application/        # @main shell, app delegate, menus
 ├── Document/           # Document model, sessions, front matter, scripting
 ├── Markdown/           # Parser, AST, parse options, anchors
-├── Services/           # Editor, Preview, Export, ScrollSync, PlugIn
+├── Services/           # Editor, Preview, Export, ScrollSync, PlugIn, Updates
 ├── Stores/             # Observable preferences
 ├── Theme/              # Editor themes, preview styles, code palettes
 ├── Tools/              # Constants, resource loading, utilities
 ├── UI/                 # Shared + macOS SwiftUI views and the TextKit 2 editor
 ├── Resources/          # Styles, Themes, Templates, bundled web engines
-└── Tests/              # 414 unit tests
+└── Tests/              # 542 unit tests
 CLI/                    # macmarkdown command-line tool
 Resources/              # App icon, string catalog, help, scripting definition
 docs/                   # Bilingual technical documentation
-scripts/                # build.sh · test.sh · lint.sh
+scripts/                # build.sh · test.sh · lint.sh · benchmark.sh
 ```
 
 Design decisions are documented as ADRs and RFCs — see

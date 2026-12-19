@@ -50,3 +50,10 @@ public enum PreviewLinkResolver {
         return fileManager.createFile(atPath: url.path, contents: Data())
     }
 }
+
+
+/// Escapes `</script` sequences so JavaScript can be inlined inside an HTML
+/// `<script>` element without prematurely closing it.
+func scriptInlineSafe(_ script: String) -> String {
+    script.replacingOccurrences(of: "</script", with: "<\\/script", options: [.caseInsensitive])
+}

@@ -5,10 +5,10 @@ import MacMarkDownKit
 struct MacMarkDownApp: App {
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var preferences = Preferences()
+    @State private var preferences = Preferences.shared
     @State private var recentDocuments = RecentDocumentsStore.shared
     @State private var plugIns = PlugInManager.shared
-    @Environment(\.openWindow) private var openWindow
+    @State private var session = DocumentSession.shared
 
     var body: some Scene {
         WindowGroup("MacMarkDown", id: Constants.mainWindowID) {
@@ -16,22 +16,24 @@ struct MacMarkDownApp: App {
                 .environment(preferences)
         }
         .commands {
-            CommandGroup(after: .appInfo) {
-                Button("Check for Updates…") {
-                    Self.showUpdatesPlaceholder()
+            if UpdateConfiguration.isConfigured() {
+                CommandGroup(after: .appInfo) {
+                    Button("Check for Updates…") {
+                        if let delegate = NSApp.delegate as? AppDelegate, delegate.isUpdaterAvailable {
+                            delegate.checkForUpdates(nil)
+                        } else {
+                            Self.showUpdatesAlert()
+                        }
+                    }
                 }
             }
-            CommandGroup(replacing: .newItem) {
-                Button("New") {
-                    openWindow(id: Constants.mainWindowID)
-                }
-                .keyboardShortcut("n", modifiers: .command)
+            // Keep SwiftUI's standard File items (New Window, Open, Close,
+            // Close All) and append our document commands after them.
+            CommandGroup(after: .newItem) {
                 Button("Open…") {
                     post(.openDocumentRequest)
                 }
                 .keyboardShortcut("o", modifiers: .command)
-            }
-            CommandGroup(after: .newItem) {
                 Menu("Open Recent") {
                     ForEach(recentDocuments.urls, id: \.self) { url in
                         Button(url.lastPathComponent) {
@@ -51,7 +53,7 @@ struct MacMarkDownApp: App {
                 }
                 .disabled(recentDocuments.urls.isEmpty)
             }
-            CommandGroup(replacing: .saveItem) {
+            CommandGroup(after: .saveItem) {
                 Button("Save") {
                     post(.saveDocumentRequest)
                 }
@@ -64,16 +66,24 @@ struct MacMarkDownApp: App {
                 Button("Revert to Saved") {
                     post(.revertDocumentRequest)
                 }
-                .disabled(!DocumentSession.shared.isCurrentDocumentBound)
+                .disabled(!session.isCurrentDocumentBound)
                 Divider()
                 Button("Export HTML…") {
                     post(.exportHTMLRequest)
                 }
-                .keyboardShortcut("e", modifiers: .command)
+                .keyboardShortcut("e", modifiers: [.command, .shift])
                 Button("Export PDF…") {
                     post(.exportPDFRequest)
                 }
-                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .keyboardShortcut("e", modifiers: [.command, .option])
+                Menu("Batch Export") {
+                    Button("Batch Export HTML…") {
+                        post(.batchExportHTMLRequest)
+                    }
+                    Button("Batch Export PDF…") {
+                        post(.batchExportPDFRequest)
+                    }
+                }
                 Divider()
                 Button("Page Setup…") {
                     Self.showPageSetup()
@@ -96,11 +106,15 @@ struct MacMarkDownApp: App {
                 Button("Toggle Editor Pane") {
                     NotificationCenter.default.post(name: .toggleEditorPane, object: nil)
                 }
-                .keyboardShortcut("E", modifiers: [.command, .shift])
+                .keyboardShortcut("1", modifiers: [.command, .control])
                 Button("Toggle Preview Pane") {
                     NotificationCenter.default.post(name: .togglePreviewPane, object: nil)
                 }
-                .keyboardShortcut("H", modifiers: [.command, .shift])
+                .keyboardShortcut("2", modifiers: [.command, .control])
+                Button("Toggle Outline") {
+                    NotificationCenter.default.post(name: .toggleOutline, object: nil)
+                }
+                .keyboardShortcut("o", modifiers: [.command, .option])
                 Divider()
                 Button("Left 1:1 Right") {
                     NotificationCenter.default.post(name: .setEqualSplit, object: nil)
@@ -155,6 +169,9 @@ struct MacMarkDownApp: App {
                     .keyboardShortcut("u", modifiers: [.command, .control])
                 Button("Ordered List") { postFormat(.orderedList) }
                     .keyboardShortcut("o", modifiers: [.command, .control])
+                Button("Task List") { postFormat(.taskList) }
+                Divider()
+                Button("Horizontal Rule") { postFormat(.horizontalRule) }
                 Button("Blockquote") { postFormat(.blockquote) }
                     .keyboardShortcut("b", modifiers: [.command, .control])
                 Divider()
@@ -175,17 +192,20 @@ struct MacMarkDownApp: App {
                 }
             }
             CommandMenu("Plug-ins") {
-                if plugIns.plugIns.isEmpty {
+                if plugIns.entries.isEmpty {
                     Button("No Plug-ins Installed") {}
                         .disabled(true)
                 } else {
-                    ForEach(Array(plugIns.plugIns.enumerated()), id: \.offset) { _, plugIn in
-                        Button(plugIn.name.isEmpty ? "Untitled Plug-in" : plugIn.name) {
-                            plugIn.run(nil)
+                    ForEach(plugIns.entries) { entry in
+                        Button(entry.descriptor.name.isEmpty ? String(localized: "Untitled Plug-in") : entry.descriptor.name) {
+                            entry.plugIn.run(nil)
                         }
                     }
                 }
                 Divider()
+                SettingsLink {
+                    Text("Plug-in Settings…")
+                }
                 Button("Reload Plug-ins") {
                     plugIns.reload()
                 }
@@ -222,13 +242,12 @@ struct MacMarkDownApp: App {
         NSPageLayout().runModal(with: NSPrintInfo.shared)
     }
 
-    /// Sparkle is deliberately not wired up yet: the Info.plist carries
-    /// placeholder feed/key values, so the menu item just explains how to
-    /// enable real updates.
-    private static func showUpdatesPlaceholder() {
+    /// Fallback alert shown when a feed is configured but Sparkle's updater
+    /// controller could not be started.
+    private static func showUpdatesAlert() {
         let alert = NSAlert()
         alert.messageText = String(localized: "Updates Are Not Configured")
-        alert.informativeText = String(localized: "This build ships placeholder update settings. Set SUFeedURL and SUPublicEDKey, then add the Sparkle package before enabling automatic updates.")
+        alert.informativeText = String(localized: "Automatic updates are not configured. Set SUFeedURL and SUPublicEDKey to enable Sparkle updates.")
         alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()
     }

@@ -21,6 +21,15 @@ echo "============================================"
 cd "$PROJECT_DIR"
 mkdir -p "$DERIVED_DATA"
 
+# Signing: allow development-team signing when DEVELOPMENT_TEAM is provided;
+# otherwise build and test unsigned so CI and fresh clones work out of the box.
+SIGN_ARGS=()
+if [ -n "${DEVELOPMENT_TEAM:-}" ]; then
+    SIGN_ARGS+=("DEVELOPMENT_TEAM=$DEVELOPMENT_TEAM")
+else
+    SIGN_ARGS+=("CODE_SIGNING_ALLOWED=NO" "CODE_SIGN_IDENTITY=" "CODE_SIGNING_REQUIRED=NO")
+fi
+
 EXTRA_ARGS=()
 if [ "$COVERAGE" = true ]; then
     EXTRA_ARGS+=("-enableCodeCoverage" "YES" "-resultBundlePath" "$DERIVED_DATA/TestResults.xcresult")
@@ -31,6 +40,7 @@ echo ""
 echo "[1/2] Running unit tests..."
 if xcodebuild -project MacMarkDown.xcodeproj -scheme MacMarkDown \
     -derivedDataPath "$DERIVED_DATA" -destination 'platform=macOS' \
+    ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} \
     ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} test > "$LOG" 2>&1; then
     grep -E "Test Suite '.*' (passed|failed)|Executed [0-9]+ tests" "$LOG" | tail -12
     echo "  Tests passed"

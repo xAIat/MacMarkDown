@@ -13,7 +13,7 @@ MacMarkDown puts a TextKit 2 editor and a live preview side by side: you write M
 - YAML front matter, TeX math (MathJax), Mermaid and Graphviz diagrams.
 - Native syntax highlighting in the editor and in code blocks, with selectable palettes.
 - 15 `.style` editor themes and 6 CSS preview stylesheets.
-- Export to HTML and PDF, copy HTML, print.
+- Export to HTML and PDF with page headers and footers, batch export, copy HTML, print.
 - AppleScript support, the `x-macmarkdown://` URL scheme, a `macmarkdown` command-line tool and plug-ins.
 - Localized in 21 languages.
 
@@ -28,6 +28,7 @@ MacMarkDown puts a TextKit 2 editor and a live preview side by side: you write M
   - [Editor](#editor-pane)
   - [HTML](#html-pane)
   - [Terminal](#terminal-pane)
+  - [Plug-ins](#plugins-pane)
 - [Scripting, Plug-Ins and the Command Line](#integration)
 - [Exporting and Printing](#exporting)
 
@@ -201,7 +202,7 @@ MacMarkDown also supports [fenced code blocks](#fenced-code-block), described be
 
 ### Horizontal Rules
 
-Three asterisks `***` or three dashes `---` on a line of their own produce a horizontal rule:
+Three asterisks `***` or three dashes `---` on a line of their own produce a horizontal rule. Choose Format > Horizontal Rule (or use the toolbar) to insert one with the blank lines it needs:
 
 ---
 
@@ -290,7 +291,7 @@ Labels do not have to be numbers: `[^note]` works as well as `[^1]`. Footnotes r
 	- [x] Ordered and unordered lists both work
 - [ ] Change the state by editing the source
 
-The preview draws checkboxes but does not let you click them; change `[x]` to `[ ]` in the text. The **Task List** toggle lives in the [HTML pane](#html-pane).
+The preview draws checkboxes but does not let you click them; change `[x]` to `[ ]` in the text, or toggle `- [ ] ` on selected lines with Format > Task List / the toolbar. The **Task List** toggle lives in the [HTML pane](#html-pane).
 
 ### Front Matter
 
@@ -352,6 +353,10 @@ The Mermaid and Graphviz engines are bundled with the app — Graphviz runs on V
 
 MacMarkDown offers more than a text area. Most of these behaviors can be tuned in the [Editor pane](#editor-pane).
 
+### Outline Sidebar
+
+Choose View > Toggle Outline (⌥⌘O) or click the outline button in the toolbar to show a heading navigator on the left. Headings are listed in document order; click one to move the caret to its line and scroll the editor and preview to it. Headings inside block quotes and lists are included, while headings inside fenced code blocks are ignored.
+
 ### Formatting Commands
 
 The Format menu, the toolbar and the Touch Bar all apply Markdown formatting to the selection:
@@ -370,7 +375,9 @@ The Format menu, the toolbar and the Touch Bar all apply Markdown formatting to 
 | Heading 1 – 6    | ⌘1 – ⌘6  |
 | Unordered List   | ⌃⌘U      |
 | Ordered List     | ⌃⌘O      |
+| Task List        | Format menu |
 | Blockquote       | ⌃⌘B      |
+| Horizontal Rule  | Format menu |
 | Indent / Unindent| ⌘] / ⌘[  |
 | New Paragraph     | ⌘Return  |
 
@@ -405,7 +412,7 @@ On a Mac with a Touch Bar, MacMarkDown puts its formatting commands there: stron
 
 ## <a name="preferences"></a>Preferences
 
-Open MacMarkDown > Settings… (⌘,) to configure the app. Settings has five panes.
+Open MacMarkDown > Settings… (⌘,) to configure the app. Settings has six panes.
 
 ### <a name="general-pane"></a>General
 
@@ -484,6 +491,10 @@ Open MacMarkDown > Settings… (⌘,) to configure the app. Settings has five pa
 - **Preview Font** — Follow Editor Font, System Font or a custom font.
 - **Zoom Relative to Base Font Size** — enlarge the editor font and the preview scales with it.
 
+**PDF Export**
+
+- **PDF Header** and **PDF Footer** — templates for exported PDFs and printing. Use `{title}`, `{page}`, `{pages}` and `{date}`; leave a field empty to hide that header or footer.
+
 **Links**
 
 - The **default directory** — relative links and images in unsaved documents resolve against this folder.
@@ -494,6 +505,12 @@ Open MacMarkDown > Settings… (⌘,) to configure the app. Settings has five pa
 
 - Shows whether the `macmarkdown` utility is installed at `/usr/local/bin/macmarkdown`, with **Install**, **Reinstall** and **Uninstall** buttons.
 - `macmarkdown notes.md` opens a file from the terminal. Piping content (`cat notes.md | macmarkdown`) opens it as a new document. `macmarkdown --help` and `macmarkdown --version` print usage and version information.
+
+### <a name="plugins-pane"></a>Plug-ins
+
+- Lists installed plug-ins with version, bundle identifier and API version. **Settings…** opens the plug-in's options sheet when it implements `MacMarkDownConfigurablePlugIn`.
+- Lists rejected bundles with the reason they were skipped (invalid signature, unreadable bundle, invalid metadata, unsupported API version, or a principal class that does not conform to `MacMarkDownPlugIn`).
+- **Reload Plug-ins** rescans `~/Library/Application Support/MacMarkDown/PlugIns`.
 
 ## <a name="integration"></a>Scripting, Plug-Ins and the Command Line
 
@@ -518,7 +535,7 @@ x-macmarkdown://open?url=file:///Users/you/notes.md
 
 ### Plug-Ins
 
-Drop a `.macmarkdown-plugin` bundle into `~/Library/Application Support/MacMarkDown/PlugIns`. The bundle's principal class implements `name` and `run(_:)`; each plug-in gets an item in the Plug-ins menu. Choose Plug-ins > Reload Plug-ins after adding or removing one.
+Drop a `.macmarkdown-plugin` bundle into `~/Library/Application Support/MacMarkDown/PlugIns`. Bundles must have a valid code signature; locally built ones can be ad-hoc signed with `codesign --force --sign - YourPlugin.macmarkdown-plugin`. Unsigned or tampered bundles are skipped. The bundle's principal class implements `name` and `run(_:)`; each plug-in gets an item in the Plug-ins menu. Optionally declare `MacMarkDownPlugInAPIVersion` in Info.plist (default `1`); bundles targeting a newer API version than the app supports are rejected rather than loaded. Bundles that are unsigned, fail validation (including nested code checks), declare unsupported metadata or do not expose a conforming principal class are skipped and listed in Settings > Plug-ins. Plug-ins that also implement `MacMarkDownConfigurablePlugIn` expose a settings view through **Settings → Plug-ins**. Choose Plug-ins > Reload Plug-ins after adding or removing one.
 
 ### Services Menu
 
@@ -526,16 +543,18 @@ MacMarkDown takes part in the macOS Services menu: select text and hand it to an
 
 ## <a name="exporting"></a>Exporting and Printing
 
-- **Export HTML…** (⌘E) writes a standalone HTML file using the template and stylesheet selected in the [HTML pane](#html-pane).
-- **Export PDF…** (⇧⌘E) uses the macOS print pipeline.
+- **Export HTML…** (⇧⌘E) writes a standalone HTML file using the template and stylesheet selected in the [HTML pane](#html-pane).
+- **Export PDF…** (⌥⌘E) uses the macOS print pipeline and the **PDF Header** / **PDF Footer** templates from Settings → HTML.
+- **Batch Export HTML…** and **Batch Export PDF…** in the File menu export several Markdown files at once. Progress is reported per file, failures do not stop the batch, and existing outputs are never overwritten (`name-2.html`, `name-2.pdf`, …).
 - **Copy HTML** (⌥⌘C) puts the rendered HTML on the clipboard.
-- **Print…** (⌘P) and **Page Setup…** (⇧⌘P) handle paper.
+- **Print…** (⌘P) and **Page Setup…** (⇧⌘P) handle paper; the same page templates apply.
 
 ## Good to Know
 
 - Every slider in Settings has a circular reset button that restores its default value.
-- The View menu toggles the toolbar, the editor pane and the preview pane, sets the split to 1:1, 1:3 or 3:1, and triggers Render Markdown (⌘R).
-- The preview renders natively; tables, formulas and diagrams are drawn in embedded web views on top of it.
+- The View menu toggles the toolbar (⌥⌘T), the editor pane (⌃⌘1), the preview pane (⌃⌘2) and the outline sidebar (⌥⌘O), sets the split to 1:1, 1:3 or 3:1, and triggers Render Markdown (⌘R).
+- The preview renders natively; tables and formulas are drawn in embedded web views on top of it. Mermaid and Graphviz diagrams are rendered in exported HTML.
+- VoiceOver labels, values and hints are provided for toolbar controls, outline headings, the find bar, word count, and settings fields.
 - No network connection is needed at any point — the parsing, highlighting and rendering engines travel with the app.
 
 ## Happy Writing
