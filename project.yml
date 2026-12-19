@@ -127,7 +127,7 @@ targets:
           - CFBundleURLName: com.xaiat.MacMarkDown.url
             CFBundleURLSchemes:
               - x-macmarkdown
-        CFBundleShortVersionString: "1.1"
+        CFBundleShortVersionString: "1.1.1"
         CFBundleVersion: "1"
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHighResolutionCapable: true
