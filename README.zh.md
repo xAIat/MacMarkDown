@@ -198,7 +198,7 @@ open MacMarkDown.xcodeproj
 > target，直接打开文件夹无法构建出可运行的应用。
 
 然后按 **⌘R** 运行。首次打开时 Xcode 会自动解析 Swift Package 依赖
-（`swift-markdown`、`Yams`）。
+（`swift-markdown`、`Yams`、`Sparkle`）。
 
 ### 命令行构建
 
@@ -229,7 +229,12 @@ xcodegen generate
 ./scripts/test.sh --coverage    # 附带代码覆盖率
 ./scripts/lint.sh               # 严格并发与风格检查
 ./scripts/benchmark.sh          # 运行 XCTest 性能基准
+./scripts/package.sh            # 构建 Release 并生成 dist/MacMarkDown-v<version>.dmg
 ```
+
+发布构建统一使用 **`.dmg` 磁盘映像，不使用 `.zip` 压缩包**。`package.sh` 会把
+`MacMarkDown.app` 与 `Applications` 符号链接一起放入磁盘映像；传入
+`--skip-build` 可直接打包现有的 Release 构建。
 
 ---
 

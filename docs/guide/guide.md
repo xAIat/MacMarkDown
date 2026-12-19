@@ -100,6 +100,22 @@ xcodebuild -scheme MacMarkDown -arch x86_64 build
 xcodebuild -scheme MacMarkDown -arch "arm64 x86_64" build
 ```
 
+### 3.4 Release Packaging
+
+Published macOS builds are distributed as **`.dmg` disk images, never `.zip`
+archives**. The packaging script builds the Release configuration and produces
+`dist/MacMarkDown-v<version>.dmg`:
+
+```bash
+./scripts/package.sh                       # build Release and package the DMG
+./scripts/package.sh release --skip-build  # package an existing Release build
+```
+
+The DMG contains `MacMarkDown.app` and an `Applications` symlink for
+drag-and-drop installation. It is verified with `hdiutil verify` and its
+SHA-256 checksum is printed for the GitHub Release notes. `dist/` is ignored
+by Git; attach the DMG to the GitHub Release instead of committing it.
+
 ## 4. Project Structure
 
 ```
@@ -158,7 +174,7 @@ MacMarkDown/
 │   ├── guide/
 │   ├── postmortems/
 │   └── reference/
-├── scripts/                         # build.sh, lint.sh, test.sh, benchmark.sh
+├── scripts/                         # build.sh, lint.sh, test.sh, benchmark.sh, package.sh
 └── README.md / README.zh.md
 ```
 
@@ -177,6 +193,7 @@ stylesheets) and `ExportService`.
 | `Opencode/` | ❌ Ignored | Local model access config templates (`opencode.jsonc_*`, grouped by model/network); machine-local only, never committed. |
 | `opencode.jsonc` | ❌ Ignored | The machine-local opencode config actually in effect (local models/ports); ignored in `.gitignore`. |
 | `.derived/`, `build/`, `DerivedData/` | ❌ Ignored | xcodebuild products and caches; `.derived/` is produced by `scripts/*.sh` and can be regenerated at any time. |
+| `dist/` | ❌ Ignored | Release `.dmg` disk images produced by `scripts/package.sh`; attach them to GitHub Releases instead of committing. |
 
 > Before adding files, check whether `.gitignore` covers them; local model configs (`opencode.jsonc`, `Opencode/`) must never be committed.
 
@@ -412,6 +429,9 @@ locally and in CI:
 - `./scripts/test.sh [--coverage]` — unit tests, optionally with a coverage
   result bundle.
 - `./scripts/benchmark.sh` — `PerformanceTests` only, printing measured clock times.
+- `./scripts/package.sh [debug|release] [--skip-build]` — build and package the
+  app as `dist/MacMarkDown-v<version>.dmg` (distribution format is always
+  `.dmg`, never `.zip`).
 
 A typical pipeline runs build, lint and test on every push and on every pull
 request to `main`, and publishes the coverage report from `test.sh

@@ -95,6 +95,21 @@ xcodebuild -scheme MacMarkDown -arch x86_64 build
 xcodebuild -scheme MacMarkDown -arch "arm64 x86_64" build
 ```
 
+### 3.4 发布打包
+
+对外发布的 macOS 构建统一使用 **`.dmg` 磁盘映像，不使用 `.zip` 压缩包**。
+打包脚本会先构建 Release 配置，再生成 `dist/MacMarkDown-v<version>.dmg`：
+
+```bash
+./scripts/package.sh                       # 构建 Release 并打包 DMG
+./scripts/package.sh release --skip-build  # 打包已有的 Release 构建
+```
+
+DMG 中包含 `MacMarkDown.app` 和用于拖拽安装的 `Applications` 符号链接。
+脚本使用 `hdiutil verify` 校验映像，并打印 SHA-256 校验和供 GitHub Release
+说明使用。`dist/` 已被 Git 忽略；请将 DMG 作为附件上传到 GitHub Release，
+不要提交到仓库。
+
 ## 4. 项目结构
 
 ```
@@ -153,7 +168,7 @@ MacMarkDown/
 │   ├── guide/
 │   ├── postmortems/
 │   └── reference/
-├── scripts/                         # build.sh、lint.sh、test.sh、benchmark.sh
+├── scripts/                         # build.sh、lint.sh、test.sh、benchmark.sh、package.sh
 └── README.md / README.zh.md
 ```
 
@@ -171,6 +186,7 @@ MacMarkDown 是一款地道的 macOS 文档应用：自研的 TextKit 2 编辑�
 | `Opencode/` | ❌ 不入库 | 本地模型接入配置模板（`opencode.jsonc_*`，按模型/网络分组），仅保留在本机，切勿提交 |
 | `opencode.jsonc` | ❌ 不入库 | 本机实际生效的 opencode 配置（含本机模型与端口），已在 `.gitignore` 中忽略 |
 | `.derived/`、`build/`、`DerivedData/` | ❌ 不入库 | xcodebuild 构建产物/缓存；`.derived/` 由 `scripts/*.sh` 生成，随时可以重建 |
+| `dist/` | ❌ 不入库 | 由 `scripts/package.sh` 生成的发布用 `.dmg` 磁盘映像；请作为 GitHub Release 附件上传，而非提交到仓库 |
 
 > 新增文件前先确认 `.gitignore` 是否覆盖；本地模型配置（`opencode.jsonc`、`Opencode/`）一律不入库。
 
@@ -387,6 +403,8 @@ xcodebuild test -scheme MacMarkDown -enableCodeCoverage YES \
 - `./scripts/lint.sh` —— 严格并发警告、TODO/FIXME 标记、文件结构与 TextKit 2 合规检查。
 - `./scripts/test.sh [--coverage]` —— 单元测试，可选生成覆盖率结果包。
 - `./scripts/benchmark.sh` —— 仅运行 `PerformanceTests` 并打印实测耗时。
+- `./scripts/package.sh [debug|release] [--skip-build]` —— 构建并打包为
+  `dist/MacMarkDown-v<version>.dmg`（对外发布格式统一为 `.dmg`，不使用 `.zip`）。
 
 典型的流水线在每次推送以及每个发往 `main` 的 PR 上运行构建、检查与测试，
 并发布 `test.sh --coverage` 生成的覆盖率报告。请让 CI 服务（例如 GitHub Actions）

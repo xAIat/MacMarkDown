@@ -214,7 +214,7 @@ open MacMarkDown.xcodeproj
 > contains all four targets, so opening the folder cannot build a runnable app.
 
 Then press **⌘R**. Xcode resolves the Swift Package dependencies
-(`swift-markdown`, `Yams`) automatically on first open.
+(`swift-markdown`, `Yams`, `Sparkle`) automatically on first open.
 
 ### Build from the command line
 
@@ -246,7 +246,12 @@ xcodegen generate
 ./scripts/test.sh --coverage    # …with code coverage
 ./scripts/lint.sh               # strict-concurrency and style checks
 ./scripts/benchmark.sh          # run the XCTest performance benchmarks
+./scripts/package.sh            # build Release and create dist/MacMarkDown-v<version>.dmg
 ```
+
+Release builds are distributed as **`.dmg` disk images, never `.zip` archives**.
+`package.sh` stages `MacMarkDown.app` together with an `Applications` symlink;
+pass `--skip-build` to package an existing Release build.
 
 ---
 
