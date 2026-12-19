@@ -19,13 +19,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Whether the updater is active in this build.
     var isUpdaterAvailable: Bool { updaterController != nil }
 
+    /// Runs before SwiftUI constructs the launch window so the first document
+    /// view sees the suppress-on-launch preference in its `onAppear`.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        DocumentSession.shared.suppressNextBlankWindow =
+            Preferences.shared.suppressUntitledDocumentOnLaunch
+    }
+
     /// Reads the queue the `macmarkdown` CLI wrote before launching the app.
     func applicationDidFinishLaunching(_ notification: Notification) {
         configureUpdates()
         PlugInManager.shared.initializePlugIns()
         showFirstLaunchTipsIfNeeded()
-        DocumentSession.shared.suppressNextBlankWindow =
-            Preferences.shared.suppressUntitledDocumentOnLaunch
         drainCLIHandoff(forLaunch: true)
     }
 

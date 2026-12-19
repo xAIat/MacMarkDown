@@ -174,7 +174,7 @@ public final class RenderService: @unchecked Sendable {
 
 | # | Check | Status | Notes |
 |---|-------|--------|-------|
-| ST-01 | Every unit test suite runs under XCTest with typed expectations | ✅ PASS | 36 test files (49 suites, 542 tests) under `MacMarkDown/Tests` |
+| ST-01 | Every unit test suite runs under XCTest with typed expectations | ✅ PASS | 37 test files (50 suites, 544 tests) under `MacMarkDown/Tests` |
 | ST-02 | UI- and state-bound suites are `@MainActor`-isolated | ✅ PASS | e.g. `MarkdownTextViewTests`, `AttributedRendererTests`, `ScrollSyncServiceTests`, `FindControllerTests` |
 | ST-03 | Tests build fresh fixtures and tear them down | ✅ PASS | Settings suites use dedicated `UserDefaults` suites; shared stores and queues are reset between cases |
 | ST-04 | Environment-dependent tests skip instead of failing | ✅ PASS | `XCTSkip` guards missing fonts and headless window servers (`FontResolverTests`, `AttributedRendererTests`, `MarkdownTextViewTests`) |
@@ -193,7 +193,7 @@ public final class RenderService: @unchecked Sendable {
 | Editor | `MarkdownTextViewTests`, `MarkdownTextViewHostTests`, `MarkdownTextViewStandardEditingTests`, `MarkdownEditorCoordinatorTests`, `EditorFormattingTests`, `EditorOperationsTests`, `EditorSmartEditingTests`, `SyntaxHighlighterTests`, `FindControllerTests` |
 | Documents and data safety | `MarkdownDocumentAutosaveTests`, `DocumentSessionTests`, `DocumentSessionRoutingTests`, `DocumentOpenQueueTests`, `DocumentOpenQueueTakeFirstTests`, `RecentDocumentsStoreTests`, `UnsavedChangesGuardTests`, `UnsavedChangesGuardMultiDocumentTests`, `ScriptableDocumentTests` |
 | Export, plug-ins and app integration | `ExportServiceTests`, `ExportHardeningTests`, `HTMLExportEnhancementTests`, `PlugInManagerTests`, `UpdateConfigurationTests`, `AppURLSchemeTests` |
-| Performance and audits | `PerformanceTests`, `AccessibilityAuditTests` |
+| Performance and audits | `PerformanceTests`, `AccessibilityAuditTests`, `LaunchBehaviorTests` |
 | Scroll sync | `ScrollSyncServiceTests`, `ScrollSyncCoordinatorTests` |
 | Themes and preferences | `EditorThemeStyleFileTests`, `PreferencesTests`, `FontResolverTests` |
 

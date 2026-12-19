@@ -174,7 +174,7 @@ public final class RenderService: @unchecked Sendable {
 
 | # | 检查项 | 状态 | 备注 |
 |---|--------|------|------|
-| ST-01 | 所有单元测试套件都基于 XCTest 并使用有类型的断言 | ✅ 通过 | `MacMarkDown/Tests` 下共 36 个测试文件（49 个套件、542 个测试） |
+| ST-01 | 所有单元测试套件都基于 XCTest 并使用有类型的断言 | ✅ 通过 | `MacMarkDown/Tests` 下共 37 个测试文件（50 个套件、544 个测试） |
 | ST-02 | 涉及 UI 与状态的套件由 `@MainActor` 隔离 | ✅ 通过 | 例如 `MarkdownTextViewTests`、`AttributedRendererTests`、`ScrollSyncServiceTests`、`FindControllerTests` |
 | ST-03 | 每个测试都构建全新夹具并完成清理 | ✅ 通过 | 偏好设置套件使用独立的 `UserDefaults` suite；共享存储与队列在用例之间复位 |
 | ST-04 | 依赖环境的测试跳过而不是失败 | ✅ 通过 | 用 `XCTSkip` 处理缺失字体与无窗口服务器的环境（`FontResolverTests`、`AttributedRendererTests`、`MarkdownTextViewTests`） |
@@ -193,7 +193,7 @@ public final class RenderService: @unchecked Sendable {
 | 编辑器 | `MarkdownTextViewTests`、`MarkdownTextViewHostTests`、`MarkdownTextViewStandardEditingTests`、`MarkdownEditorCoordinatorTests`、`EditorFormattingTests`、`EditorOperationsTests`、`EditorSmartEditingTests`、`SyntaxHighlighterTests`、`FindControllerTests` |
 | 文档与数据安全 | `MarkdownDocumentAutosaveTests`、`DocumentSessionTests`、`DocumentSessionRoutingTests`、`DocumentOpenQueueTests`、`DocumentOpenQueueTakeFirstTests`、`RecentDocumentsStoreTests`、`UnsavedChangesGuardTests`、`UnsavedChangesGuardMultiDocumentTests`、`ScriptableDocumentTests` |
 | 导出、插件与应用集成 | `ExportServiceTests`、`ExportHardeningTests`、`HTMLExportEnhancementTests`、`PlugInManagerTests`、`UpdateConfigurationTests`、`AppURLSchemeTests` |
-| 性能与审计 | `PerformanceTests`、`AccessibilityAuditTests` |
+| 性能与审计 | `PerformanceTests`、`AccessibilityAuditTests`、`LaunchBehaviorTests` |
 | 同步滚动 | `ScrollSyncServiceTests`、`ScrollSyncCoordinatorTests` |
 | 主题与偏好设置 | `EditorThemeStyleFileTests`、`PreferencesTests`、`FontResolverTests` |
 

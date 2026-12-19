@@ -15,6 +15,11 @@ struct MacMarkDownApp: App {
             ContentView()
                 .environment(preferences)
         }
+        // Documents are not persisted by window identity, so letting AppKit
+        // restore every window from the previous session would reopen several
+        // blank untitled copies. Launch with one blank window; users can still
+        // open additional windows explicitly with New Window (⌘N).
+        .restorationBehavior(.disabled)
         .commands {
             if UpdateConfiguration.isConfigured() {
                 CommandGroup(after: .appInfo) {
