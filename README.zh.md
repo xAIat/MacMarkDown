@@ -13,7 +13,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
 ![许可证](https://img.shields.io/badge/license-MIT-2ea44f)
-![测试](https://img.shields.io/badge/tests-544%20passing-2ea44f)
+![测试](https://img.shields.io/badge/tests-545%20passing-2ea44f)
 
 </div>
 
@@ -80,7 +80,7 @@ Apple 原生框架。
 | 指标 | 数值 |
 |------|------|
 | 语言 | 100% Swift——应用、框架与 CLI 代码共 19,914 行 |
-| 测试 | 544 个单元测试（8,710 行），分布在 50 个测试套件 |
+| 测试 | 545 个单元测试（8,727 行），分布在 50 个测试套件 |
 | Target | 4 个——应用、框架、CLI 与测试包 |
 | Markdown 引擎 | Apple swift-markdown + Yams，之上是原生 `MarkdownElement` 树 |
 | 主题 | 15 套编辑器主题 · 6 套预览样式 |
@@ -225,7 +225,7 @@ xcodegen generate
 
 ```bash
 ./scripts/build.sh              # 构建验证（debug 或 release）
-./scripts/test.sh               # 运行 544 个单元测试
+./scripts/test.sh               # 运行 545 个单元测试
 ./scripts/test.sh --coverage    # 附带代码覆盖率
 ./scripts/lint.sh               # 严格并发与风格检查
 ./scripts/benchmark.sh          # 运行 XCTest 性能基准
@@ -332,7 +332,7 @@ MacMarkDown/
 ├── Tools/              # 常量、资源加载、工具
 ├── UI/                 # 共享与 macOS 平台 SwiftUI 视图、TextKit 2 编辑器
 ├── Resources/          # Styles、Themes、Templates、内置 Web 引擎
-└── Tests/              # 544 个单元测试
+└── Tests/              # 545 个单元测试
 CLI/                    # macmarkdown 命令行工具
 Resources/              # 应用图标、字符串目录、帮助文档、脚本定义
 docs/                   # 中英双语技术文档

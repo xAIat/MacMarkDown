@@ -1,6 +1,6 @@
 # MacMarkDown — Documentation Index
 
-> **Version**: 1.1.1 | **Date**: 2026-12-20 | **Platform**: macOS 26+
+> **Version**: 1.1.2 | **Date**: 2026-12-21 | **Platform**: macOS 26+
 
 ## Overview
 

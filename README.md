@@ -13,7 +13,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
 ![License](https://img.shields.io/badge/license-MIT-2ea44f)
-![Tests](https://img.shields.io/badge/tests-544%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-545%20passing-2ea44f)
 
 </div>
 
@@ -86,7 +86,7 @@ account or a network connection.
 | Metric | Value |
 |--------|-------|
 | Language | 100% Swift — 19,914 lines of app, framework and CLI code |
-| Tests | 544 unit tests (8,710 lines) across 50 suites |
+| Tests | 545 unit tests (8,727 lines) across 50 suites |
 | Targets | 4 — app, framework, CLI and test bundle |
 | Markdown engine | Apple's swift-markdown + Yams, wrapped by a native `MarkdownElement` tree |
 | Themes | 15 editor themes · 6 preview styles |
@@ -242,7 +242,7 @@ xcodegen generate
 
 ```bash
 ./scripts/build.sh              # build verification (debug or release)
-./scripts/test.sh               # run the 544 unit tests
+./scripts/test.sh               # run the 545 unit tests
 ./scripts/test.sh --coverage    # …with code coverage
 ./scripts/lint.sh               # strict-concurrency and style checks
 ./scripts/benchmark.sh          # run the XCTest performance benchmarks
@@ -353,7 +353,7 @@ MacMarkDown/
 ├── Tools/              # Constants, resource loading, utilities
 ├── UI/                 # Shared + macOS SwiftUI views and the TextKit 2 editor
 ├── Resources/          # Styles, Themes, Templates, bundled web engines
-└── Tests/              # 544 unit tests
+└── Tests/              # 545 unit tests
 CLI/                    # macmarkdown command-line tool
 Resources/              # App icon, string catalog, help, scripting definition
 docs/                   # Bilingual technical documentation
