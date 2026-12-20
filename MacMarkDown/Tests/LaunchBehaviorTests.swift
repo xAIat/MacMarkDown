@@ -35,6 +35,23 @@ final class LaunchBehaviorTests: XCTestCase {
         )
     }
 
+    func testReopenDoesNotLetSwiftUIOpenSecondWindow() throws {
+        let source = try source("MacMarkDown/Application/AppDelegate.swift")
+        let reopen = try XCTUnwrap(source.range(of: "func applicationShouldHandleReopen"))
+        let drain = try XCTUnwrap(
+            source.range(of: "private func drainCLIHandoff", range: reopen.upperBound..<source.endIndex)
+        )
+        let body = source[reopen.lowerBound..<drain.lowerBound]
+        XCTAssertTrue(
+            body.contains("let requested = DocumentSession.shared.requestNewWindow()"),
+            "Reopen with no windows must request the replacement window explicitly"
+        )
+        XCTAssertTrue(
+            body.contains("return !requested"),
+            "Reopen must return false after opening its own window so SwiftUI does not open a second one"
+        )
+    }
+
     func testSuppressUntitledPreferenceIsAppliedBeforeScenesAppear() throws {
         let source = try source("MacMarkDown/Application/AppDelegate.swift")
         let willFinish = try XCTUnwrap(source.range(of: "func applicationWillFinishLaunching"))

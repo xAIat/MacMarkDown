@@ -42,10 +42,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hasVisibleWindows flag: Bool
     ) -> Bool {
         let drained = drainCLIHandoff(forLaunch: false)
-        if !drained && !flag && !DocumentOpenQueue.shared.hasPending {
-            DocumentSession.shared.requestNewWindow()
+        guard !flag else { return true }
+        if !drained && !DocumentOpenQueue.shared.hasPending {
+            // SwiftUI's WindowGroup also creates a window when this method
+            // returns `true`. Open the replacement ourselves and return
+            // `false` so reopening with no windows produces exactly one
+            // Untitled window instead of two.
+            let requested = DocumentSession.shared.requestNewWindow()
+            return !requested
         }
-        return true
+        // The CLI handoff already requested windows when possible; if no
+        // document view ever installed the opener hook, let SwiftUI create
+        // the first window so it can drain the pending file.
+        return !DocumentSession.shared.canOpenNewWindow
     }
 
     /// Consumes the CLI handoff suite. Returns `true` when paths were found.
